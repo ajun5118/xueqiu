@@ -11,7 +11,7 @@
 ## 快速使用
 
 ```python
-from xueqiu import XueqiuClient
+from xueqiu_finance import XueqiuClient
 
 client = XueqiuClient()
 data = client.fetch("sz000001")  # 自动识别行业

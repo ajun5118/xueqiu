@@ -1,5 +1,30 @@
 # 开发历史记录
 
+## 2026-05-17 项目重命名
+
+### 已完成
+
+1. **重命名项目**
+   - GitHub 仓库名：xueqiu-finance
+   - Python 包名：xueqiu_finance
+
+2. **更新文档**
+   - README.md：更新安装方式和导入示例
+   - CLAUDE.md：更新导入示例
+   - FILES.md：更新项目结构
+
+### 新版用法
+
+```python
+from xueqiu_finance import XueqiuClient
+
+client = XueqiuClient()
+data = client.fetch("sz000001")  # 自动识别行业
+data.to_csv("平安银行.csv")
+```
+
+---
+
 ## 2026-05-17 重构完成
 
 ### 已完成
@@ -34,7 +59,7 @@
 ### 新版用法
 
 ```python
-from xueqiu import XueqiuClient
+from xueqiu_finance import XueqiuClient
 
 client = XueqiuClient()
 data = client.fetch("sz000001")  # 自动识别行业

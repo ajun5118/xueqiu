@@ -14,17 +14,10 @@
 pip install git+https://github.com/ajun5118/xueqiu-finance.git
 ```
 
-或直接使用：
-
-```python
-import sys
-sys.path.append('/path/to/xueqiu')
-```
-
 ## 快速开始
 
 ```python
-from xueqiu import XueqiuClient
+from xueqiu_finance import XueqiuClient
 
 client = XueqiuClient()
 
@@ -83,8 +76,8 @@ data.extract(year, period)    # 按条件筛选
 ## 项目结构
 
 ```
-xueqiu/
-├── xueqiu/           # 核心模块
+xueqiu-finance/
+├── xueqiu_finance/   # 核心模块
 │   ├── client.py     # API 客户端
 │   ├── models.py     # 数据模型
 │   ├── mappings.py   # 字段映射
