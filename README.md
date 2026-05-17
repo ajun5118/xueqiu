@@ -1,4 +1,4 @@
-# 雪球财务数据工具
+# 雪球财务数据工具 (xueqiu-finance)
 
 基于雪球网 API 的 A 股上市公司财务数据获取工具。
 
@@ -11,7 +11,7 @@
 ## 安装
 
 ```bash
-pip install -e .
+pip install git+https://github.com/ajun5118/xueqiu-finance.git
 ```
 
 或直接使用：
