@@ -1,0 +1,56 @@
+# 证券行业指标配置
+# org_type = 4
+
+盈利能力:
+  - name: 净利润率
+    field: net_profit_rate
+    source: indicator
+    unit: "%"
+  - name: ROE
+    field: roe
+    source: indicator
+    unit: "%"
+  - name: ROA
+    field: roa
+    source: indicator
+    unit: "%"
+
+资本充足:
+  - name: 净资本
+    field: net_capital
+    source: special
+    unit: "亿元"
+  - name: 净资本/净资产
+    field: net_capital_to_net_assets
+    source: special
+    unit: "%"
+
+业务规模:
+  - name: 总资产
+    field: total_assets
+    source: balance
+    unit: "亿元"
+  - name: 总资产同比增长
+    field: total_assets_yoy
+    source: indicator
+    unit: "%"
+  - name: 客户资金
+    field: client_funds
+    source: special
+    unit: "亿元"
+  - name: 营业收入
+    field: total_revenue
+    source: income
+    unit: "亿元"
+  - name: 营业收入同比增长
+    field: operating_income_yoy
+    source: indicator
+    unit: "%"
+  - name: 净利润
+    field: net_profit
+    source: income
+    unit: "亿元"
+  - name: 净利润同比增长
+    field: net_profit_atsopc_yoy
+    source: indicator
+    unit: "%"

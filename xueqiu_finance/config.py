@@ -24,6 +24,14 @@ ORG_TYPE_NAMES = {
     4: 'securities',
 }
 
+# 行业中文显示名称（用于报告展示）
+ORG_TYPE_DISPLAY = {
+    1: '一般行业',
+    2: '银行',
+    3: '保险',
+    4: '证券',
+}
+
 DATA_TYPES = ['income', 'balance', 'cash_flow', 'indicator', 'business', 'special']
 
 REQUEST_DELAY = 1.0

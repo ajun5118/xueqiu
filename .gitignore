@@ -43,9 +43,17 @@ data/
 *.tmp
 .DS_Store
 Thumbs.db
+_temp_*
+
+# Cache / tool directories
+.cache/
+.claude/
+.playwright-cli/
+.playwright-mcp/
 
 # Backup
 _backup/
 
 # Test outputs
 test_output.*
+_reference/
