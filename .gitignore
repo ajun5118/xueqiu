@@ -47,7 +47,8 @@ _temp_*
 
 # Cache / tool directories
 .cache/
-.claude/
+.claude/*
+!.claude/settings.local.json
 .playwright-cli/
 .playwright-mcp/
 

@@ -1,0 +1,59 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "PowerShell(*)",
+      "WebFetch(*)",
+      "WebSearch",
+      "WebFetch(domain:www.csrc.gov.cn)",
+      "WebFetch(domain:www.cninfo.com.cn)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:emweb.securities.eastmoney.com)",
+      "WebFetch(domain:xueqiu.com)",
+      "WebFetch(domain:finance.sina.com.cn)",
+      "Skill(update-config)",
+      "Skill(playwright-cli)",
+      "Skill(code-review)",
+      "Skill(simplify)",
+      "Skill(verify)",
+      "Skill(run)",
+      "mcp__playwright__*",
+      "mcp__chrome-devtools__*",
+      "mcp__tavily__*",
+      "Read(*)",
+      "Edit(*)",
+      "Write(*)",
+      "Glob(*)",
+      "Grep(*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'cleaning temp files' && find . -maxdepth 2 -type f -name '*.tmp' -delete 2>/dev/null; find . -maxdepth 2 -type f -name '*.bak' -delete 2>/dev/null; find . -maxdepth 2 -type f -name '*~' -delete 2>/dev/null; find . -maxdepth 2 -type f -name '.DS_Store' -delete 2>/dev/null; find . -maxdepth 2 -type f -name 'Thumbs.db' -delete 2>/dev/null; find . -maxdepth 2 -type f -name '_temp_*' -delete 2>/dev/null; echo 'done'",
+            "statusMessage": "cleaning temp files"
+          },
+          {
+            "type": "prompt",
+            "prompt": "Update docs/next.md with session summary. Current phase: Phase 1. Tasks completed today. Next session suggestions.",
+            "statusMessage": "updating next.md"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Read docs/next.md to get context from previous session. Then read TASK.md to confirm current tasks.",
+            "statusMessage": "reading next.md for context"
+          }
+        ]
+      }
+    ]
+  }
+}
