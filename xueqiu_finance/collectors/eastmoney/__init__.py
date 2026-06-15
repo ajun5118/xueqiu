@@ -9,11 +9,16 @@
 - 行业板块与成分股
 """
 
+from xueqiu_finance.collectors.registry import CollectorRegistry
 from .client import EastMoneyClient
 from .models import (
     FinancialReport, IndicatorData, QuoteData,
     KlineData, ShareholderData, DividendData,
 )
+
+# 自动注册 EastMoneyClient 到采集器注册表
+if "eastmoney" not in CollectorRegistry.list():
+    CollectorRegistry.register("eastmoney", EastMoneyClient)
 
 __all__ = [
     'EastMoneyClient',

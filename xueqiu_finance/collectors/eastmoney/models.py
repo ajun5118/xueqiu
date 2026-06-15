@@ -58,7 +58,11 @@ def _build_row(item: dict, field_map: dict) -> dict:
 
 @dataclass
 class FinancialReport:
-    """财务报表数据（利润表/资产负债表/现金流量表通用）"""
+    """财务报表数据（利润表/资产负债表/现金流量表通用）
+
+    支持 to_dataframe() 输出中文列名 DataFrame，
+    以及 to_dict()/from_dict() 序列化用于 DataCollector.fetch() 返回值。
+    """
     symbol: str
     name: str
     report_type: str          # income / balance / cashflow / income_ratio
@@ -78,10 +82,48 @@ class FinancialReport:
         df.insert(1, '公司简称', self.name)
         return df
 
+    def to_dict(self) -> Dict:
+        """序列化为字典
+
+        用于 DataCollector.fetch() 的返回值，可被 from_dict() 还原。
+
+        Returns:
+            包含全部字段的字典
+        """
+        return {
+            'symbol': self.symbol,
+            'name': self.name,
+            'report_type': self.report_type,
+            'records': self.records,
+            'date_type': self.date_type,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict) -> 'FinancialReport':
+        """从字典反序列化
+
+        Args:
+            data: to_dict() 生成的字典
+
+        Returns:
+            FinancialReport 实例
+        """
+        return cls(
+            symbol=data.get('symbol', ''),
+            name=data.get('name', ''),
+            report_type=data.get('report_type', ''),
+            records=data.get('records', []),
+            date_type=data.get('date_type', ''),
+        )
+
 
 @dataclass
 class IndicatorData:
-    """财务指标数据"""
+    """财务指标数据
+
+    支持 to_dataframe() 输出中文列名 DataFrame，
+    以及 to_dict()/from_dict() 序列化。
+    """
     symbol: str
     name: str
     records: List[dict]
@@ -99,10 +141,31 @@ class IndicatorData:
         df.insert(1, '公司简称', self.name)
         return df
 
+    def to_dict(self) -> Dict:
+        """序列化为字典"""
+        return {
+            'symbol': self.symbol,
+            'name': self.name,
+            'records': self.records,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict) -> 'IndicatorData':
+        """从字典反序列化"""
+        return cls(
+            symbol=data.get('symbol', ''),
+            name=data.get('name', ''),
+            records=data.get('records', []),
+        )
+
 
 @dataclass
 class QuoteData:
-    """实时行情数据"""
+    """实时行情数据
+
+    支持 to_dict()/from_dict() 序列化用于 DataCollector.fetch() 返回值，
+    以及 to_display_dict() 输出中文 key 的字典用于展示。
+    """
     symbol: str
     name: str
     price: float = 0.0
@@ -124,6 +187,28 @@ class QuoteData:
     main_net_inflow: float = 0.0
 
     def to_dict(self) -> Dict:
+        """序列化为字典（英文 key，与其他模型一致）
+
+        用于 DataCollector.fetch() 的返回值，可被 from_dict() 还原。
+
+        Returns:
+            包含全部字段的字典
+        """
+        return {
+            'symbol': self.symbol, 'name': self.name,
+            'price': self.price, 'change_pct': self.change_pct,
+            'change_amt': self.change_amt, 'open': self.open,
+            'high': self.high, 'low': self.low,
+            'pre_close': self.pre_close, 'volume': self.volume,
+            'amount': self.amount, 'amplitude': self.amplitude,
+            'turnover_rate': self.turnover_rate, 'pe_dynamic': self.pe_dynamic,
+            'pe_static': self.pe_static, 'pb': self.pb,
+            'market_cap': self.market_cap, 'circ_market_cap': self.circ_market_cap,
+            'main_net_inflow': self.main_net_inflow,
+        }
+
+    def to_display_dict(self) -> Dict:
+        """转为中文 key 的展示字典（向后兼容原版 to_dict 输出格式）"""
         return {
             '股票代码': self.symbol, '名称': self.name,
             '最新价': self.price, '涨跌幅(%)': self.change_pct,
@@ -137,10 +222,46 @@ class QuoteData:
             '主力净流入': self.main_net_inflow,
         }
 
+    @classmethod
+    def from_dict(cls, data: Dict) -> 'QuoteData':
+        """从字典反序列化
+
+        Args:
+            data: to_dict() 生成的字典
+
+        Returns:
+            QuoteData 实例
+        """
+        return cls(
+            symbol=data.get('symbol', ''),
+            name=data.get('name', ''),
+            price=data.get('price', 0.0),
+            change_pct=data.get('change_pct', 0.0),
+            change_amt=data.get('change_amt', 0.0),
+            open=data.get('open', 0.0),
+            high=data.get('high', 0.0),
+            low=data.get('low', 0.0),
+            pre_close=data.get('pre_close', 0.0),
+            volume=data.get('volume', 0.0),
+            amount=data.get('amount', 0.0),
+            amplitude=data.get('amplitude', 0.0),
+            turnover_rate=data.get('turnover_rate', 0.0),
+            pe_dynamic=data.get('pe_dynamic', 0.0),
+            pe_static=data.get('pe_static', 0.0),
+            pb=data.get('pb', 0.0),
+            market_cap=data.get('market_cap', 0.0),
+            circ_market_cap=data.get('circ_market_cap', 0.0),
+            main_net_inflow=data.get('main_net_inflow', 0.0),
+        )
+
 
 @dataclass
 class KlineData:
-    """K线历史数据"""
+    """K线历史数据
+
+    支持 to_dataframe() 输出中文列名 DataFrame，
+    以及 to_dict()/from_dict() 序列化。
+    """
     symbol: str
     name: str
     period: str
@@ -154,10 +275,46 @@ class KlineData:
         df.insert(1, '名称', self.name)
         return df
 
+    def to_dict(self) -> Dict:
+        """序列化为字典
+
+        用于 DataCollector.fetch() 的返回值，可被 from_dict() 还原。
+
+        Returns:
+            包含全部字段的字典
+        """
+        return {
+            'symbol': self.symbol,
+            'name': self.name,
+            'period': self.period,
+            'records': self.records,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict) -> 'KlineData':
+        """从字典反序列化
+
+        Args:
+            data: to_dict() 生成的字典
+
+        Returns:
+            KlineData 实例
+        """
+        return cls(
+            symbol=data.get('symbol', ''),
+            name=data.get('name', ''),
+            period=data.get('period', 'daily'),
+            records=data.get('records', []),
+        )
+
 
 @dataclass
 class ShareholderData:
-    """股东数据（综合）"""
+    """股东数据（综合）
+
+    支持 to_dataframe() 输出中文列名 DataFrame，
+    以及 to_dict()/from_dict() 序列化。
+    """
     symbol: str
     name: str
     holder_count: List[dict] = field(default_factory=list)
@@ -178,10 +335,39 @@ class ShareholderData:
             return pd.DataFrame()
         return pd.DataFrame(records)
 
+    def to_dict(self) -> Dict:
+        """序列化为字典"""
+        return {
+            'symbol': self.symbol,
+            'name': self.name,
+            'holder_count': self.holder_count,
+            'top10': self.top10,
+            'top10_circulate': self.top10_circulate,
+            'institutional': self.institutional,
+            'actual_controller': self.actual_controller,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict) -> 'ShareholderData':
+        """从字典反序列化"""
+        return cls(
+            symbol=data.get('symbol', ''),
+            name=data.get('name', ''),
+            holder_count=data.get('holder_count', []),
+            top10=data.get('top10', []),
+            top10_circulate=data.get('top10_circulate', []),
+            institutional=data.get('institutional', []),
+            actual_controller=data.get('actual_controller', ''),
+        )
+
 
 @dataclass
 class DividendData:
-    """分红送转数据"""
+    """分红送转数据
+
+    支持 to_dataframe() 输出中文列名 DataFrame，
+    以及 to_dict()/from_dict() 序列化。
+    """
     symbol: str
     name: str
     records: List[dict] = field(default_factory=list)
@@ -193,3 +379,20 @@ class DividendData:
         df.insert(0, '股票代码', self.symbol)
         df.insert(1, '公司简称', self.name)
         return df
+
+    def to_dict(self) -> Dict:
+        """序列化为字典"""
+        return {
+            'symbol': self.symbol,
+            'name': self.name,
+            'records': self.records,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict) -> 'DividendData':
+        """从字典反序列化"""
+        return cls(
+            symbol=data.get('symbol', ''),
+            name=data.get('name', ''),
+            records=data.get('records', []),
+        )

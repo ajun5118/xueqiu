@@ -16,44 +16,64 @@ xueqiu_finance - 多数据源A股上市公司财务数据获取与分析工具�
 """
 
 # 根包导出（兼容旧版API，逐步迁移到新架构）
+from .collectors.base import DataCollector, DataFetchError, RawData
+from .collectors.registry import CollectorRegistry
+from .storage.base import DataStore, StorageError
+from .storage.file_store import FileStore
+from .storage.manager import StorageManager
 from .collectors.xueqiu import XueqiuClient
 from .models.financial import FinancialData, ReportData, BusinessData
 from .config.mappings import Mappings
 from .config.settings import get_data_dir, ORG_TYPE_NAMES, ORG_TYPE_DISPLAY
 from .analysis.indicators_calculator import IndicatorCalculator
 from .analysis.indicators_config import IndicatorConfig
-from .collectors.reports.sina_bulletin import SinaBulletinFetcher
-from .collectors.reports.web_extractor import SinaReportAnalyzer, SinaBulletinFetcher as AsyncFetcher, TableExtractor
+from .collectors.reports.web_extractor import SinaReportAnalyzer, SinaBulletinFetcher, TableExtractor
 from .collectors.reports.pdf_extractor import AnnualReportExtractor
 from .collectors.reports.mdna_extractor import MDnAExtractor
+from .collectors.sina import SinaCollector
 from .reports.company import CompanyReport
-from .reports.data_collector import DataCollector, CompanyReportData
+from .reports.data_collector import DataCollector as ReportDataCollector, CompanyReportData
 from .reports.dividend_fetcher import DividendFetcher
 from .reports.industry_peers import IndustryPeers
 from .collectors.eastmoney import EastMoneyClient
 
-__version__ = '2.9.0'
+__version__ = '2.10.0'
 __all__ = [
+    # 抽象基类
+    'DataCollector',
+    'DataFetchError',
+    'RawData',
+    'CollectorRegistry',
+    'DataStore',
+    'StorageError',
+    'FileStore',
+    'StorageManager',
+    # 采集器
     'XueqiuClient',
+    'EastMoneyClient',
+    'SinaCollector',
+    # 数据模型
     'FinancialData',
     'ReportData',
     'BusinessData',
+    # 配置
     'Mappings',
     'get_data_dir',
     'ORG_TYPE_NAMES',
     'ORG_TYPE_DISPLAY',
+    # 分析
     'IndicatorCalculator',
     'IndicatorConfig',
+    # 报告采集
     'SinaBulletinFetcher',
     'SinaReportAnalyzer',
-    'AsyncFetcher',
     'TableExtractor',
     'AnnualReportExtractor',
     'MDnAExtractor',
+    # 报告生成
     'CompanyReport',
-    'DataCollector',
+    'ReportDataCollector',
     'CompanyReportData',
     'DividendFetcher',
     'IndustryPeers',
-    'EastMoneyClient',
 ]

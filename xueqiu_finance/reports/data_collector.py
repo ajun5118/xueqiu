@@ -175,7 +175,7 @@ class DataCollector:
             ({指标名: {年份: 值}}, 年份列表)
         """
         client = XueqiuClient()
-        data = client.fetch(self.symbol, period_type='Q4', count=self.years + 2)
+        data = client.fetch_financial(self.symbol, period_type='Q4', count=self.years + 2)
 
         result = {}
         result['公司名称'] = data.name
@@ -264,7 +264,7 @@ class DataCollector:
     def collect_latest_quarter(self) -> Dict[str, Optional[float]]:
         """采集最近一个季度的核心指标"""
         client = XueqiuClient()
-        data = client.fetch(self.symbol, period_type='all', count=4)
+        data = client.fetch_financial(self.symbol, period_type='all', count=4)
 
         result = {}
 
@@ -307,19 +307,19 @@ class DataCollector:
             {行业概况, 主营业务介绍, 核心竞争力, 经营情况, 资本支出}
         """
         from xueqiu_finance.collectors.reports.mdna_extractor import MDnAExtractor
-        from xueqiu_finance.collectors.reports.sina_bulletin import SinaBulletinFetcher
+        from xueqiu_finance.collectors.reports.web_extractor import SinaBulletinFetcher
 
         stock_id = re.sub(r'[^0-9]', '', self.symbol)
         fetcher = SinaBulletinFetcher()
 
         # 获取年报列表
-        announcements = fetcher.get_announcement_list(stock_id, page_type='ndbg')
+        announcements = fetcher.get_announcement_list(stock_id, report_type='ndbg')
         if not announcements:
             return {}
 
         # 取最近N年年报
         target_years = list(range(2025 - self.years + 1, 2026))
-        target_anns = [a for a in announcements if a.get('year') in target_years]
+        target_anns = [a for a in announcements if a.year in target_years]
         if not target_anns:
             # 取最近的年报
             target_anns = announcements[:1]
@@ -327,7 +327,7 @@ class DataCollector:
         # 提取最新年报的MD&A
         extractor = MDnAExtractor()
         latest_ann = target_anns[0]
-        ann_id = latest_ann.get('ann_id')
+        ann_id = latest_ann.ann_id
         if not ann_id:
             return {}
 

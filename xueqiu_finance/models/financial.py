@@ -1,14 +1,24 @@
-"""财务数据模型"""
+"""财务数据模型
+
+提供雪球 API 返回数据的结构化封装，包括单张报表、经营业绩和公司完整财务数据。
+支持 to_dict()/from_dict() 序列化，便于 DataCollector 的 RawData 类型转换。
+"""
 import re
 from dataclasses import dataclass, field
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 import pandas as pd
 from xueqiu_finance.config import Mappings
 
 
 @dataclass
 class ReportData:
-    """单张报表数据"""
+    """单张报表数据
+
+    Attributes:
+        report_type: 报表类型，如 'income'/'balance'/'cash_flow'/'indicator'/'special'
+        records: API 原始记录列表
+        org_type: 公司组织类型（1=一般, 2=银行, 3=保险, 4=证券）
+    """
     report_type: str
     records: list
     org_type: int
@@ -68,6 +78,34 @@ class ReportData:
         year = year_match.group(1) if year_match else None
         return year, period
 
+    def to_dict(self) -> Dict[str, Any]:
+        """序列化为字典
+
+        Returns:
+            包含 report_type、records、org_type 的字典
+        """
+        return {
+            "report_type": self.report_type,
+            "records": self.records,
+            "org_type": self.org_type,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "ReportData":
+        """从字典反序列化
+
+        Args:
+            data: to_dict() 生成的字典
+
+        Returns:
+            ReportData 实例
+        """
+        return cls(
+            report_type=data["report_type"],
+            records=data["records"],
+            org_type=data["org_type"],
+        )
+
 
 @dataclass
 class BusinessData:
@@ -125,6 +163,32 @@ class BusinessData:
 
         year = year_match.group(1) if year_match else None
         return year, period
+
+    def to_dict(self) -> Dict[str, Any]:
+        """序列化为字典
+
+        Returns:
+            包含 records、org_type 的字典
+        """
+        return {
+            "records": self.records,
+            "org_type": self.org_type,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "BusinessData":
+        """从字典反序列化
+
+        Args:
+            data: to_dict() 生成的字典
+
+        Returns:
+            BusinessData 实例
+        """
+        return cls(
+            records=data["records"],
+            org_type=data["org_type"],
+        )
 
 
 @dataclass
@@ -216,3 +280,52 @@ class FinancialData:
                 df = df[(df['original_field'] == field) | (df['field_name'] == field)]
 
         return df
+
+    def to_dict(self) -> Dict[str, Any]:
+        """序列化为字典
+
+        将 FinancialData 转换为可 JSON 序列化的字典，
+        用于 DataCollector 的 RawData 类型返回值。
+
+        Returns:
+            包含 symbol、name、org_type 及各报表数据的字典
+        """
+        return {
+            "symbol": self.symbol,
+            "name": self.name,
+            "org_type": self.org_type,
+            "income": self.income.to_dict() if self.income else None,
+            "balance": self.balance.to_dict() if self.balance else None,
+            "cash_flow": self.cash_flow.to_dict() if self.cash_flow else None,
+            "indicator": self.indicator.to_dict() if self.indicator else None,
+            "business": self.business.to_dict() if self.business else None,
+            "special": self.special.to_dict() if self.special else None,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "FinancialData":
+        """从字典反序列化
+
+        Args:
+            data: to_dict() 生成的字典
+
+        Returns:
+            FinancialData 实例
+        """
+        def _parse_report(item: Optional[Dict], model_cls):
+            """解析单个报表数据"""
+            if item is None:
+                return None
+            return model_cls.from_dict(item)
+
+        return cls(
+            symbol=data["symbol"],
+            name=data["name"],
+            org_type=data["org_type"],
+            income=_parse_report(data.get("income"), ReportData),
+            balance=_parse_report(data.get("balance"), ReportData),
+            cash_flow=_parse_report(data.get("cash_flow"), ReportData),
+            indicator=_parse_report(data.get("indicator"), ReportData),
+            business=_parse_report(data.get("business"), BusinessData),
+            special=_parse_report(data.get("special"), ReportData),
+        )

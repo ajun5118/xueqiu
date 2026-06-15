@@ -1,12 +1,28 @@
 """东方财富数据客户端
 
-统一入口类，提供A股上市公司多维度数据获取。
-使用东方财富F10财务分析页面API，数据完整带同比。
+继承 DataCollector 抽象基类，实现东方财富 API 数据采集。
+支持可选的 StorageManager 集成，自动持久化原始数据。
+提供 fetch_financial()/fetch_indicators() 等向后兼容方法。
+
+数据类型:
+- financial: 财务报表（利润表、资产负债表、现金流量表）
+- indicator: 财务指标
+- quote: 实时行情
+- kline: K线历史
+- shareholder: 股东数据
+- dividend: 分红送转
+- industry: 行业板块
 """
+import logging
 import re
 import time
-from typing import List, Optional, Dict
+from typing import Any, Dict, Iterator, List, Optional, Union
 
+import pandas as pd
+
+from xueqiu_finance.storage.manager import StorageManager
+
+from ..base import DataCollector, DataFetchError, RawData
 from .config import (
     REPORT_NAME_MAP, STYLE_MAP, DATE_TYPE_MAP, KLINE_PERIOD_MAP, FQ_TYPE_MAP,
     MARKET_FILTER, QUOTE_FIELDS, REQUEST_DELAY,
@@ -23,34 +39,247 @@ from .utils import (
 )
 
 
-class EastMoneyClient:
-    """东方财富数据客户端
+class EastMoneyClient(DataCollector):
+    """东方财富数据采集器
 
-    支持的数据类型:
-    - 财务报表（利润表、资产负债表、现金流量表）— 带同比
-    - 财务指标（ROE、毛利率、净利率等）
-    - 利润表占比
-    - 杜邦分析
-    - 实时行情
-    - K线历史
-    - 股东数据（十大股东、股东户数、机构持仓）
-    - 分红送转
-    - 行业板块与成分股
+    继承 DataCollector 抽象基类，提供东方财富 API 多维度数据采集能力。
 
-    用法:
-        client = EastMoneyClient()
-        report = client.fetch_financial('600028', 'income')
-        df = report.to_dataframe()
+    类属性:
+        name: 采集器名称标识，固定为 ``"eastmoney"``
+        source_type: 数据源类型，固定为 ``"financial"``
+
+    Args:
+        storage: 可选的 StorageManager 实例，提供时 fetch() 会自动持久化原始数据
+        use_cache: 是否启用文件缓存，默认 True
+        cache_dir: 缓存目录路径
+
+    Example:
+        >>> # 基本用法（无存储）
+        >>> client = EastMoneyClient()
+        >>> report = client.fetch_financial('600028', 'income')
+        >>>
+        >>> # DataCollector 接口用法
+        >>> raw = client.fetch("600028", data_type="financial", report_type="income")
+        >>> client.validate(raw)  # True
+        >>>
+        >>> # 带存储
+        >>> from xueqiu_finance.storage import StorageManager
+        >>> mgr = StorageManager("/tmp/data")
+        >>> client = EastMoneyClient(storage=mgr)
+        >>> raw = client.fetch("600028", data_type="financial")  # 自动保存到 raw 层
     """
 
-    def __init__(self, use_cache: bool = True, cache_dir: str = None):
+    name: str = "eastmoney"
+    source_type: str = "financial"
+
+    # 支持的 data_type 值
+    VALID_DATA_TYPES = ('financial', 'indicator', 'income_ratio',
+                        'dupont', 'quote', 'kline', 'shareholder',
+                        'dividend')
+
+    def __init__(
+        self,
+        storage: Optional[StorageManager] = None,
+        use_cache: bool = True,
+        cache_dir: Optional[str] = None,
+    ) -> None:
+        """初始化东方财富采集器
+
+        Args:
+            storage: 可选的 StorageManager 实例。
+                提供时，fetch() 会自动将原始数据保存到 raw 层；
+                不提供时行为与旧版完全一致。
+            use_cache: 是否启用文件缓存，默认 True
+            cache_dir: 缓存目录路径
+        """
+        super().__init__()
+        self._storage = storage
         self.cache = CacheManager(use_cache, cache_dir)
+
+    # ------------------------------------------------------------------
+    # DataCollector 抽象方法实现
+    # ------------------------------------------------------------------
+
+    def fetch(self, symbol: str, **kwargs: Any) -> RawData:
+        """获取单只股票数据（DataCollector 接口）
+
+        通过 kwargs 传递采集参数：
+            - data_type (str): 数据类型，默认 ``"financial"``
+
+                - ``"financial"``: 财务报表，需配合 report_type
+                - ``"indicator"``: 财务指标
+                - ``"income_ratio"``: 利润表占比
+                - ``"dupont"``: 杜邦分析
+                - ``"quote"``: 实时行情
+                - ``"kline"``: K线历史
+                - ``"shareholder"``: 股东数据
+                - ``"dividend"``: 分红送转
+
+            - report_type (str): 报表类型，仅 financial 有效
+                ``"income"`` / ``"balance"`` / ``"cashflow"``
+            - date_type (str): 报告期类型
+                ``"annual"`` / ``"semi"`` / ``"q1"`` / ``"q3"``
+            - count (int): 返回记录数，默认 20
+            - period (str): K线周期，仅 kline 有效
+                ``"daily"`` / ``"weekly"`` / ``"monthly"``
+            - years (int): 分红年数，仅 dividend 有效
+
+        返回 Dict 类型的 RawData，可通过对应模型类的 from_dict() 还原。
+        当构造时提供了 storage，会自动保存到 raw 层。
+
+        Args:
+            symbol: 股票代码，如 '600028'、'sh600028'
+            **kwargs: 采集参数
+
+        Returns:
+            字典格式的原始数据
+
+        Raises:
+            DataFetchError: 数据获取失败时
+            ValueError: data_type 不合法时
+        """
+        data_type = kwargs.pop('data_type', 'financial')
+        if data_type not in self.VALID_DATA_TYPES:
+            raise ValueError(
+                f"不支持的 data_type: {data_type}，"
+                f"可选: {self.VALID_DATA_TYPES}"
+            )
+
+        # 根据数据类型调用对应方法
+        result = self._fetch_by_type(symbol, data_type, **kwargs)
+
+        # 序列化为 dict
+        if hasattr(result, 'to_dict'):
+            raw = result.to_dict()
+        elif isinstance(result, list):
+            raw = {'records': result}
+        elif isinstance(result, dict):
+            raw = result
+        else:
+            raw = {'data': result}
+
+        # 保存到存储
+        if self._storage is not None:
+            self._save_to_storage(symbol, raw, data_type, kwargs)
+
+        return raw
+
+    def fetch_batch(
+        self,
+        symbols: List[str],
+        **kwargs: Any
+    ) -> Iterator[RawData]:
+        """批量获取多只股票数据（DataCollector 接口）
+
+        以生成器方式返回，单条失败时跳过并记录日志，不中断批次。
+
+        Args:
+            symbols: 股票代码列表
+            **kwargs: 采集参数，与 fetch() 一致
+
+        Yields:
+            字典格式的原始数据
+        """
+        for symbol in symbols:
+            time.sleep(REQUEST_DELAY)
+            try:
+                yield self.fetch(symbol, **kwargs)
+            except DataFetchError as e:
+                logging.warning(f"东方财富采集器批量获取跳过 {symbol}: {e}")
+                continue
+            except ValueError:
+                # data_type 不合法时直接抛出，不跳过
+                raise
+
+    def validate(self, data: RawData) -> bool:
+        """验证数据完整性
+
+        检查返回的数据是否满足基本质量要求：
+        - 非空检查
+        - dict 类型需有 symbol 字段
+        - 至少包含一条有效记录
+
+        Args:
+            data: 待验证的数据（dict 或 DataFrame）
+
+        Returns:
+            True 表示数据有效，False 表示数据不完整或异常
+        """
+        if data is None:
+            return False
+        if isinstance(data, dict):
+            # 必须有 symbol 或 records
+            if not data.get('symbol') and not data.get('records'):
+                return False
+            # 检查至少有一个非空内容
+            if data.get('records') is not None:
+                return bool(data['records'])
+            # 无 records 但有 symbol（如 QuoteData）
+            return bool(data.get('symbol'))
+        if isinstance(data, pd.DataFrame):
+            return not data.empty
+        return False
+
+    # ------------------------------------------------------------------
+    # 核心采集逻辑（原 fetch 实现，无变更）
+    # ------------------------------------------------------------------
+
+    def _fetch_by_type(self, symbol: str, data_type: str,
+                       **kwargs: Any) -> Any:
+        """根据 data_type 调用对应的采集方法（内部方法）
+
+        Args:
+            symbol: 股票代码
+            data_type: 数据类型
+            **kwargs: 采集参数
+
+        Returns:
+            对应的数据模型对象
+
+        Raises:
+            DataFetchError: 数据获取失败时
+        """
+        try:
+            if data_type == 'financial':
+                report_type = kwargs.get('report_type', 'income')
+                date_type = kwargs.get('date_type')
+                count = kwargs.get('count', 20)
+                return self.fetch_financial(symbol, report_type, date_type, count)
+            elif data_type == 'indicator':
+                count = kwargs.get('count', 20)
+                return self.fetch_indicators(symbol, count)
+            elif data_type == 'income_ratio':
+                count = kwargs.get('count', 12)
+                return self.fetch_income_ratio(symbol, count)
+            elif data_type == 'dupont':
+                count = kwargs.get('count', 12)
+                return self.fetch_dupont(symbol, count)
+            elif data_type == 'quote':
+                return self.fetch_quote(symbol)
+            elif data_type == 'kline':
+                period = kwargs.get('period', 'daily')
+                start = kwargs.get('start', '0')
+                end = kwargs.get('end', '20500101')
+                fq = kwargs.get('fq', 'before')
+                limit = kwargs.get('limit', 0)
+                return self.fetch_kline(symbol, period, start, end, fq, limit)
+            elif data_type == 'shareholder':
+                return self.fetch_shareholders(symbol)
+            elif data_type == 'dividend':
+                years = kwargs.get('years', 5)
+                return self.fetch_dividend(symbol, years)
+        except ValueError:
+            raise
+        except Exception as e:
+            raise DataFetchError(
+                f"东方财富 {data_type} 数据获取失败 [{symbol}]: {e}"
+            ) from e
 
     # ========== 财务报表 ==========
 
     def fetch_financial(self, symbol: str, report_type: str = 'income',
                         date_type: str = None, count: int = 20) -> FinancialReport:
-        """获取财务报表数据
+        """获取财务报表数据（向后兼容）
 
         数据来自F10财务分析页面，字段完整，每个值带_YOY同比。
 
@@ -62,6 +291,9 @@ class EastMoneyClient:
 
         Returns:
             FinancialReport 对象
+
+        Raises:
+            DataFetchError: 数据获取失败时
         """
         code = normalize_code(symbol)
         secucode = to_secucode(symbol)
@@ -110,7 +342,7 @@ class EastMoneyClient:
     # ========== 财务指标 ==========
 
     def fetch_indicators(self, symbol: str, count: int = 20) -> IndicatorData:
-        """获取主要财务指标
+        """获取主要财务指标（向后兼容）
 
         包含: ROE、毛利率、净利率、EPS、资产负债率、流动比率、速动比率等
 
@@ -148,7 +380,7 @@ class EastMoneyClient:
     # ========== 利润表占比 ==========
 
     def fetch_income_ratio(self, symbol: str, count: int = 12) -> FinancialReport:
-        """获取利润表各项目占营业总收入比
+        """获取利润表各项目占营业总收入比（向后兼容）
 
         Args:
             symbol: 股票代码
@@ -184,7 +416,7 @@ class EastMoneyClient:
     # ========== 杜邦分析 ==========
 
     def fetch_dupont(self, symbol: str, count: int = 12) -> List[Dict]:
-        """获取杜邦分析数据
+        """获取杜邦分析数据（向后兼容）
 
         Args:
             symbol: 股票代码
@@ -213,7 +445,7 @@ class EastMoneyClient:
     # ========== 实时行情 ==========
 
     def fetch_quote(self, symbol: str) -> QuoteData:
-        """获取个股实时行情"""
+        """获取个股实时行情（向后兼容）"""
         code = normalize_code(symbol)
         secid = to_secid(symbol)
 
@@ -248,7 +480,11 @@ class EastMoneyClient:
 
     def fetch_quotes_batch(self, fs: str = None, sort_field: str = 'f3',
                            sort_dir: int = 1, page_size: int = 5000) -> List[QuoteData]:
-        """批量获取行情列表"""
+        """批量获取行情列表（向后兼容）
+
+        注意：此方法与 DataCollector.fetch_batch() 不同，
+        它是获取整个市场的行情列表，而非按股票代码批量获取。
+        """
         if fs and fs in MARKET_FILTER:
             fs = MARKET_FILTER[fs]
         if not fs:
@@ -290,7 +526,7 @@ class EastMoneyClient:
     def fetch_kline(self, symbol: str, period: str = 'daily',
                     start: str = '0', end: str = '20500101',
                     fq: str = 'before', limit: int = 0) -> KlineData:
-        """获取K线历史数据"""
+        """获取K线历史数据（向后兼容）"""
         code = normalize_code(symbol)
         secid = to_secid(symbol)
         klt = KLINE_PERIOD_MAP.get(period, 101)
@@ -335,7 +571,7 @@ class EastMoneyClient:
     # ========== 股东数据 ==========
 
     def fetch_shareholders(self, symbol: str) -> ShareholderData:
-        """获取股东综合数据"""
+        """获取股东综合数据（向后兼容）"""
         code = normalize_code(symbol)
         em_code = to_em_code(symbol)
 
@@ -454,7 +690,7 @@ class EastMoneyClient:
     # ========== 分红送转 ==========
 
     def fetch_dividend(self, symbol: str, years: int = 5) -> DividendData:
-        """获取分红送转数据"""
+        """获取分红送转数据（向后兼容）"""
         code = normalize_code(symbol)
         em_code = to_em_code(symbol)
 
@@ -551,7 +787,7 @@ class EastMoneyClient:
     # ========== 行业板块 ==========
 
     def fetch_industry_list(self, industry_type: str = 'industry') -> List[Dict]:
-        """获取行业/概念板块列表"""
+        """获取行业/概念板块列表（向后兼容）"""
         fs = MARKET_FILTER.get(industry_type, MARKET_FILTER['industry'])
         fields = 'f12,f14,f2,f3,f104,f105,f128,f136'
 
@@ -576,7 +812,7 @@ class EastMoneyClient:
 
     def fetch_industry_stocks(self, industry_code: str,
                               page_size: int = 100) -> List[QuoteData]:
-        """获取行业板块成分股"""
+        """获取行业板块成分股（向后兼容）"""
         fs = f'b:{industry_code}+f:!50'
         data = request_push2_list(fs, page_size=page_size,
                                   sort_field='f20', sort_dir=1)
@@ -599,3 +835,46 @@ class EastMoneyClient:
             )
             results.append(quote)
         return results
+
+    # ------------------------------------------------------------------
+    # 存储集成
+    # ------------------------------------------------------------------
+
+    def _save_to_storage(
+        self,
+        symbol: str,
+        raw_data: Dict[str, Any],
+        data_type: str,
+        kwargs: Dict[str, Any],
+    ) -> None:
+        """保存原始数据到存储层
+
+        Args:
+            symbol: 股票代码
+            raw_data: 序列化后的原始数据
+            data_type: 数据类型
+            kwargs: 采集参数
+        """
+        # 构建 key，加入关键参数避免覆盖
+        parts = [f"eastmoney_{symbol}_{data_type}"]
+        if data_type == 'financial':
+            report_type = kwargs.get('report_type', 'income')
+            parts.append(report_type)
+        elif data_type == 'kline':
+            period = kwargs.get('period', 'daily')
+            parts.append(period)
+        key = '_'.join(parts)
+
+        metadata = {
+            "source": "eastmoney",
+            "symbol": symbol,
+            "data_type": data_type,
+        }
+
+        try:
+            self._storage.raw.save(key, raw_data, metadata=metadata)
+        except Exception as e:
+            # 存储失败不中断采集流程，仅记录日志
+            logging.warning(
+                f"东方财富采集器保存数据到存储失败 [{symbol}/{data_type}]: {e}"
+            )
