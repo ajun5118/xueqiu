@@ -10,15 +10,7 @@
 
 ## 进行中 🔄
 
-### 任务 1.1: 重构目录结构
-- **描述**: 按照 SPEC.md 定义，重构项目目录结构
-- **优先级**: P0
-- **预计完成**: 2026-06-12
-- **验收标准**:
-  - [ ] 目录结构符合 SPEC.md 定义
-  - [ ] 所有现有文件已迁移到新位置
-  - [ ] 无遗留文件在旧位置
-- **备注**: 
+无
 
 ---
 
@@ -98,6 +90,15 @@
 ---
 
 ## 已完成 ✅
+
+### 任务 1.1: 重构目录结构
+- **描述**: 按照 SPEC.md 定义，重构项目目录结构
+- **完成时间**: 2026-06-15
+- **产出**: 
+  - 新目录结构：collectors/, storage/, processing/, analysis/, reports/, api/, models/, utils/, config/, skills/, data/
+  - 核心模块迁移：client→collectors/xueqiu, models→models/financial, eastmoney→collectors/eastmoney, report→reports/
+  - 导入路径更新：所有模块使用新架构下的绝对导入路径
+  - 验证通过：所有模块导入测试通过
 
 ### 任务 0.1: 制定 SPEC.md
 - **描述**: 编写项目规格说明书

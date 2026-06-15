@@ -1,15 +1,36 @@
-"""财务数据分析工具"""
-from .client import XueqiuClient
-from .models import FinancialData, ReportData, BusinessData
-from .mappings import Mappings
-from .config import get_data_dir, ORG_TYPE_NAMES, ORG_TYPE_DISPLAY
-from .indicators import IndicatorCalculator, IndicatorConfig
-from .sina_bulletin import SinaBulletinFetcher
-from .sina_extractor import SinaReportAnalyzer, SinaBulletinFetcher as AsyncFetcher, TableExtractor
-from .pdf_extractor import AnnualReportExtractor
-from .mdna_extractor import MDnAExtractor
-from .report import CompanyReport, DataCollector, CompanyReportData, DividendFetcher, IndustryPeers
-from .eastmoney import EastMoneyClient
+"""财务数据分析工具
+
+xueqiu_finance - 多数据源A股上市公司财务数据获取与分析工具。
+
+本包采用模块化架构：
+  - collectors: 数据采集层（雪球、东方财富、新浪财经等）
+  - storage: 数据存储层
+  - processing: 数据处理层
+  - analysis: 分析引擎层
+  - reports: 报告生成层
+  - api: 数据接口层
+  - config: 配置管理
+  - models: 数据模型
+  - utils: 通用工具
+  - skills: Claude Code Skills
+"""
+
+# 根包导出（兼容旧版API，逐步迁移到新架构）
+from .collectors.xueqiu import XueqiuClient
+from .models.financial import FinancialData, ReportData, BusinessData
+from .config.mappings import Mappings
+from .config.settings import get_data_dir, ORG_TYPE_NAMES, ORG_TYPE_DISPLAY
+from .analysis.indicators_calculator import IndicatorCalculator
+from .analysis.indicators_config import IndicatorConfig
+from .collectors.reports.sina_bulletin import SinaBulletinFetcher
+from .collectors.reports.web_extractor import SinaReportAnalyzer, SinaBulletinFetcher as AsyncFetcher, TableExtractor
+from .collectors.reports.pdf_extractor import AnnualReportExtractor
+from .collectors.reports.mdna_extractor import MDnAExtractor
+from .reports.company import CompanyReport
+from .reports.data_collector import DataCollector, CompanyReportData
+from .reports.dividend_fetcher import DividendFetcher
+from .reports.industry_peers import IndustryPeers
+from .collectors.eastmoney import EastMoneyClient
 
 __version__ = '2.9.0'
 __all__ = [

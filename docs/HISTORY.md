@@ -10,6 +10,7 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
+| 20260615-01 | 2026-06-15 | 目录结构重构（任务 1.1） | [#20260615-01](#20260615-01-目录结构重构) |
 | 20260612-03 | 2026-06-12 | 完善项目文档编号系统与权限配置 | [#20260612-03](#20260612-03-完善项目文档编号系统与权限配置) |
 | 20260612-02 | 2026-06-12 | 配置会话结束 Hooks | [#20260612-02](#20260612-02-配置会话结束-hooks) |
 | 20260612-01 | 2026-06-12 | 项目文档体系重构与 SPEC 制定 | [#20260612-01](#20260612-01-项目文档体系重构与-spec-制定) |
@@ -19,6 +20,72 @@
 | 20260608-01 | 2026-06-08 | 东方财富客户端实现 | [#20260608-01](#20260608-01-东方财富客户端实现) |
 | 20260607-01 | 2026-06-07 | 指标配置系统实现 | [#20260607-01](#20260607-01-指标配置系统实现) |
 | 20260606-01 | 2026-06-06 | 报告生成器实现 | [#20260606-01](#20260606-01-报告生成器实现) |
+
+---
+
+## 20260615-01 目录结构重构
+
+### 背景
+
+按照 SPEC.md 定义，执行 Phase 1 任务 1.1：重构项目目录结构。
+
+### 做了什么
+
+#### 1. 创建新目录结构
+
+按照 SPEC.md 定义，创建以下目录：
+- `collectors/` - 数据采集层（含 reports/ 子目录）
+- `storage/` - 数据存储层
+- `processing/` - 数据处理层
+- `analysis/` - 分析引擎层
+- `reports/` - 报告生成层（含 formats/、templates/ 子目录）
+- `api/` - 数据接口层
+- `config/` - 配置管理（含 indicators/、mappings/、templates/ 子目录）
+- `models/` - 数据模型
+- `utils/` - 通用工具
+- `skills/` - Claude Code Skills（含 company_analysis/、industry_analysis/、portfolio_analysis/）
+- `data/` - 数据目录（raw/、processed/、reports/ 三层）
+
+#### 2. 迁移核心模块
+
+| 原位置 | 新位置 | 说明 |
+|--------|--------|------|
+| `client.py` | `collectors/xueqiu.py` | 雪球网采集器 |
+| `models.py` | `models/financial.py` | 财务数据模型 |
+| `mappings.py` | `config/mappings.py` | 字段映射 |
+| `config.py` | `config/settings.py` | 全局配置 |
+| `eastmoney/` | `collectors/eastmoney/` | 东方财富采集器 |
+| `sina_bulletin.py` | `collectors/reports/sina_bulletin.py` | 新浪财经公告获取 |
+| `sina_extractor.py` | `collectors/reports/web_extractor.py` | 新浪财经数据提取 |
+| `pdf_extractor.py` | `collectors/reports/pdf_extractor.py` | PDF 表格提取 |
+| `mdna_extractor.py` | `collectors/reports/mdna_extractor.py` | MD&A 章节提取 |
+| `indicators/config.py` | `analysis/indicators_config.py` | 指标配置 |
+| `indicators/calculator.py` | `analysis/indicators_calculator.py` | 指标计算 |
+| `report/` | `reports/` | 报告生成模块 |
+
+#### 3. 更新导入路径
+
+- 所有模块更新为新架构下的绝对导入路径
+- 修复了各模块间的交叉导入
+
+#### 4. 验证
+
+- 所有模块导入测试通过
+- 根包 `__init__.py` 兼容旧版 API
+
+### 结果
+
+- ✅ 新目录结构创建完成
+- ✅ 核心模块迁移完成
+- ✅ 导入路径更新完成
+- ✅ 导入验证通过
+- ⬜ 旧文件清理（待后续会话处理）
+
+### 遗留问题
+
+1. **旧文件清理**：旧位置的文件需要后续清理
+2. **测试覆盖**：需要补充新架构下的单元测试
+3. **文档更新**：FILES.md 需要更新以反映新结构
 
 ---
 
