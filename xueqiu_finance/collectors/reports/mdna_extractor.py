@@ -327,7 +327,7 @@ class MDnAExtractor:
         Returns:
             [(start, end, raw_title, level, canonical_name), ...]
         """
-        from xueqiu_finance.indicators.mdna_config import MDnAConfig
+        from xueqiu_finance.analysis.mdna_config import MDnAConfig
 
         found = []
 
@@ -829,7 +829,7 @@ class MDnAExtractor:
         Returns:
             {'sales': [...], 'revenue': [...], 'margin': [...]}
         """
-        from xueqiu_finance.indicators.mdna_config import MDnAConfig
+        from xueqiu_finance.analysis.mdna_config import MDnAConfig
 
         extractors = MDnAConfig.get_extractors(industry)
         if not extractors:

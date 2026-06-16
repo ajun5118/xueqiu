@@ -10,6 +10,7 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
+| 20260616-01 | 2026-06-16 | Phase 2 任务 2.0-2.7（公司报告模块核心架构） | [#20260616-01](#20260616-01-phase-2-任务-20-27公司报告模块核心架构) |
 | 20260615-11 | 2026-06-15 | 迁移新浪财经采集器（任务 1.9） | [#20260615-11](#20260615-11-迁移新浪财经采集器任务-19) |
 | 20260615-10 | 2026-06-15 | 迁移东方财富采集器（任务 1.8） | [#20260615-10](#20260615-10-迁移东方财富采集器任务-18) |
 | 20260615-09 | 2026-06-15 | 迁移雪球网采集器（任务 1.7） | [#20260615-09](#20260615-09-迁移雪球网采集器任务-17) |
@@ -30,6 +31,75 @@
 | 20260608-01 | 2026-06-08 | 东方财富客户端实现 | [#20260608-01](#20260608-01-东方财富客户端实现) |
 | 20260607-01 | 2026-06-07 | 指标配置系统实现 | [#20260607-01](#20260607-01-指标配置系统实现) |
 | 20260606-01 | 2026-06-06 | 报告生成器实现 | [#20260606-01](#20260606-01-报告生成器实现) |
+
+---
+
+## 20260616-01 Phase 2 任务 2.0-2.7（公司报告模块核心架构）
+
+**时间**: 2026-06-16
+**任务**: Phase 2 核心架构 — 任务 2.0 至 2.7
+
+### 完成内容
+
+1. **任务 2.0: 清理遗留重复代码**
+   - 删除 10 项遗留文件/目录（sina_extractor.py, pdf_extractor.py, mdna_extractor.py, sina_bulletin.py, report/, eastmoney/, client.py, models.py, mappings.py, config.py）
+   - 更新 tests/test_pdf_extractor.py 和 collect_data.py 的导入路径
+   - 子代理审核通过
+
+2. **任务 2.1: 解决 DataCollector 命名冲突**
+   - `reports/data_collector.py::DataCollector` → `CompanyDataAggregator`
+   - 修复硬编码年份 2025 → `date.today().year`
+   - 向后兼容别名 `DataCollector = CompanyDataAggregator`
+   - 子代理审核通过
+
+3. **任务 2.2: 修复 analysis/ 模块**
+   - YAML 配置文件复制到 analysis/（5 个文件）
+   - `indicators/` 子模块改为兼容性重导出垫片
+   - 更新 mdna_extractor.py 的 MDnAConfig 导入路径
+   - 子代理审核通过
+
+4. **任务 2.3: 实现 ReportDocument 数据模型**
+   - `models/report.py`: ReportDocument + ExtractedReport 数据类
+   - 序列化/反序列化、is_local、get_extractor、get_section、search_tables
+   - 子代理审核通过
+
+5. **任务 2.4: 实现 ReportCollector 抽象基类**
+   - `collectors/reports/base.py`: 4 个抽象方法 + name 验证
+   - 修复审核发现的 `__init_subclass__` bug → 移至 `__init__`
+   - 子代理审核通过（发现 1 个严重 bug 并修复）
+
+6. **任务 2.5: 实现 SinaReportCollector 适配器**
+   - `collectors/reports/sina_collector.py`: 委托到 SinaBulletinFetcher/SinaReportAnalyzer/MDnAExtractor
+   - 懒加载内部组件
+   - 子代理审核通过
+
+7. **任务 2.6: 实现 PdfReportCollector 适配器**
+   - `collectors/reports/pdf_collector.py`: 委托到 AnnualReportExtractor
+   - 使用 pdfplumber 直接操作而非访问私有属性（修复 P2 问题）
+   - 子代理审核通过
+
+8. **任务 2.7: 实现报告缓存管理**
+   - `collectors/reports/cache.py`: ReportCache（get/put/is_fresh/invalidate）
+   - 修复审核发现的 2 个功能 bug（lstrip 语义错误、UnboundLocalError）
+   - 过期自动清理、check_freshness 参数
+   - 子代理审核通过
+
+### 测试结果
+
+- pytest: 361 passed, 3 skipped（全部通过）
+- python -c "import xueqiu_finance": OK
+
+### 审核汇总
+
+| 任务 | 审核方式 | 审核发现 | 状态 |
+|------|----------|----------|------|
+| 2.0 | 子代理审核 | 1 中（collect_data.py 遗漏） | ✅ 已修复 |
+| 2.1 | 子代理审核 | 通过 | ✅ |
+| 2.2 | 子代理审核 | 1 中（indicators/ 子模块重复类） | ✅ 已修复 |
+| 2.3 | 子代理审核 | 2 低（类型注解、docstring） | ✅ 已修复 |
+| 2.4 | 子代理审核 | 1 严重（__init_subclass__ bug） | ✅ 已修复 |
+| 2.5+2.6 | 子代理审核 | 1 P2（私有属性访问） | ✅ 已修复 |
+| 2.7 | 子代理审核 | 2 功能 bug（lstrip、UnboundLocalError） | ✅ 已修复 |
 
 ---
 

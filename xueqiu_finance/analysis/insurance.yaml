@@ -1,0 +1,68 @@
+# 保险行业指标配置
+# org_type = 3
+
+盈利能力:
+  - name: 净利润率
+    field: net_profit_rate
+    source: indicator
+    unit: "%"
+  - name: ROE
+    field: roe
+    source: indicator
+    unit: "%"
+  - name: ROA
+    field: roa
+    source: indicator
+    unit: "%"
+
+内含价值:
+  - name: 内含价值
+    field: embedded_value
+    source: special
+    unit: "亿元"
+    growth: true
+  - name: 新业务价值
+    field: nbv
+    source: special
+    unit: "亿元"
+    growth: true
+
+偿付能力:
+  - name: 核心偿付能力充足率
+    field: core_solvency_ratio
+    source: special
+    unit: "%"
+  - name: 综合偿付能力充足率
+    field: comprehensive_solvency_ratio
+    source: special
+    unit: "%"
+
+规模增长:
+  - name: 总资产
+    field: total_assets
+    source: balance
+    unit: "亿元"
+  - name: 总资产同比增长
+    field: total_assets_yoy
+    source: indicator
+    unit: "%"
+  - name: 保费收入
+    field: premium_income
+    source: special
+    unit: "亿元"
+  - name: 营业收入
+    field: total_revenue
+    source: income
+    unit: "亿元"
+  - name: 营业收入同比增长
+    field: operating_income_yoy
+    source: indicator
+    unit: "%"
+  - name: 净利润
+    field: net_profit
+    source: income
+    unit: "亿元"
+  - name: 净利润同比增长
+    field: net_profit_atsopc_yoy
+    source: indicator
+    unit: "%"

@@ -27,12 +27,13 @@ from .config.mappings import Mappings
 from .config.settings import get_data_dir, ORG_TYPE_NAMES, ORG_TYPE_DISPLAY
 from .analysis.indicators_calculator import IndicatorCalculator
 from .analysis.indicators_config import IndicatorConfig
+from .analysis.mdna_config import MDnAConfig
 from .collectors.reports.web_extractor import SinaReportAnalyzer, SinaBulletinFetcher, TableExtractor
 from .collectors.reports.pdf_extractor import AnnualReportExtractor
 from .collectors.reports.mdna_extractor import MDnAExtractor
 from .collectors.sina import SinaCollector
 from .reports.company import CompanyReport
-from .reports.data_collector import DataCollector as ReportDataCollector, CompanyReportData
+from .reports.data_collector import CompanyDataAggregator, CompanyReportData
 from .reports.dividend_fetcher import DividendFetcher
 from .reports.industry_peers import IndustryPeers
 from .collectors.eastmoney import EastMoneyClient
@@ -64,6 +65,7 @@ __all__ = [
     # 分析
     'IndicatorCalculator',
     'IndicatorConfig',
+    'MDnAConfig',
     # 报告采集
     'SinaBulletinFetcher',
     'SinaReportAnalyzer',
@@ -72,7 +74,7 @@ __all__ = [
     'MDnAExtractor',
     # 报告生成
     'CompanyReport',
-    'ReportDataCollector',
+    'CompanyDataAggregator',
     'CompanyReportData',
     'DividendFetcher',
     'IndustryPeers',

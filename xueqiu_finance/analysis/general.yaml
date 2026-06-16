@@ -1,0 +1,89 @@
+# 一般行业指标配置
+# org_type = 1
+
+盈利能力:
+  - name: 毛利率
+    field: gross_selling_rate
+    source: indicator
+    unit: "%"
+  - name: 净利率
+    field: net_selling_rate
+    source: indicator
+    unit: "%"
+  - name: ROE
+    field: roe
+    source: indicator
+    unit: "%"
+  - name: ROA
+    field: roa
+    source: indicator
+    unit: "%"
+
+偿债能力:
+  - name: 资产负债率
+    field: debt_asset_rate
+    source: indicator
+    unit: "%"
+  - name: 流动比率
+    field: current_ratio
+    source: indicator
+    unit: ""
+  - name: 速动比率
+    field: quick_ratio
+    source: indicator
+    unit: ""
+
+运营能力:
+  - name: 存货周转率
+    field: inv_turnover
+    source: indicator
+    unit: "次"
+  - name: 应收账款周转率
+    field: ar_turnover
+    source: indicator
+    unit: "次"
+  - name: 总资产周转率
+    field: assets_turnover
+    source: indicator
+    unit: "次"
+
+成长能力:
+  - name: 营业收入
+    field: total_revenue
+    source: income
+    unit: "亿元"
+  - name: 营业收入同比增长
+    field: operating_income_yoy
+    source: indicator
+    unit: "%"
+  - name: 净利润
+    field: net_profit
+    source: income
+    unit: "亿元"
+  - name: 净利润同比增长
+    field: net_profit_atsopc_yoy
+    source: indicator
+    unit: "%"
+  - name: 扣非净利润
+    field: np_atsopc_nrgal
+    source: income
+    unit: "亿元"
+  - name: 扣非净利润同比增长
+    field: np_atsopc_nrgal_yoy
+    source: indicator
+    unit: "%"
+  - name: 每股收益
+    field: eps
+    source: indicator
+    unit: "元"
+
+现金流:
+  - name: 经营现金流
+    field: ncf_from_oa
+    source: cash_flow
+    unit: "亿元"
+  - name: 自由现金流
+    field: free_cash_flow
+    source: calculated
+    formula: ncf_from_oa - cash_paid_for_assets
+    unit: "亿元"

@@ -5,6 +5,7 @@
 """
 import re
 import time
+from datetime import date
 from typing import List, Dict, Optional, Any
 from dataclasses import dataclass, field
 
@@ -55,8 +56,16 @@ class CompanyReportData:
     years: List[str] = field(default_factory=list)
 
 
-class DataCollector:
-    """多数据源数据采集整合器"""
+class CompanyDataAggregator:
+    """多数据源数据采集整合器
+
+    从雪球网、新浪财经、东方财富等多个数据源采集公司财务数据，
+    整合为 CompanyReportData 结构供报告生成使用。
+
+    与 collectors/base.py 的 DataCollector 是不同的类：
+    - DataCollector: 单一数据源的抽象基类（雪球/东方财富/新浪各自实现）
+    - CompanyDataAggregator: 多数据源的编排器（组合多个 DataCollector 实例）
+    """
 
     # 默认核心财务指标
     DEFAULT_INDICATORS = {
@@ -318,7 +327,8 @@ class DataCollector:
             return {}
 
         # 取最近N年年报
-        target_years = list(range(2025 - self.years + 1, 2026))
+        current_year = date.today().year
+        target_years = list(range(current_year - self.years + 1, current_year + 1))
         target_anns = [a for a in announcements if a.year in target_years]
         if not target_anns:
             # 取最近的年报

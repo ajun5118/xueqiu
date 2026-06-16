@@ -1,0 +1,94 @@
+# 水泥行业 MD&A 章节标题映射
+# 用于将原始章节标题映射到规范名称
+# 编号+正则识别到标题后，用此配置映射为统一名称
+
+section_mappings:
+  # 一级章节（一）（二）（三）（四）
+  - pattern: "行业概况|水泥行业概况"
+    canonical: "行业概况"
+    level: 1
+
+  - pattern: "公司主要业务介绍|主营业务介绍"
+    canonical: "主营业务介绍"
+    level: 1
+
+  - pattern: "核心竞争力|报告期内公司核心竞争力的变化|报告期内公司核心竞争力分析"
+    canonical: "核心竞争力"
+    level: 1
+
+  - pattern: "经营情况讨论与分析"
+    canonical: "经营情况讨论与分析"
+    level: 1
+
+  # 二级章节 1、2、3、
+  - pattern: "经营发展概述"
+    canonical: "经营发展概述"
+    level: 2
+
+  - pattern: "报告期内主要经营情况|主要经营情况"
+    canonical: "主要经营情况"
+    level: 2
+
+  - pattern: "资本性支出"
+    canonical: "资本性支出"
+    level: 2
+
+  # 三级章节 （1）（2）（3）（4）
+  - pattern: "收入和成本分析|收入分析"
+    canonical: "收入和成本分析"
+    level: 3
+
+  - pattern: "盈利状况分析"
+    canonical: "盈利状况分析"
+    level: 3
+
+  - pattern: "成本费用分析|成本分析"
+    canonical: "成本费用分析"
+    level: 3
+
+  - pattern: "财务状况"
+    canonical: "财务状况"
+    level: 3
+
+# 数据提取器（行业特定，可选）
+# 配置化提取正则，替代硬编码方法
+extractors:
+  sales:
+    - pattern: "水泥和熟料合计净销量[为约达]([\\d.]+)\\s*(亿吨|万吨|吨)"
+      data_type: "合计净销量"
+      product: "整体"
+    - pattern: "水泥熟料自产品销量[为约达]([\\d.]+)\\s*(亿吨|万吨|吨)"
+      data_type: "自产品销量"
+      product: "水泥熟料"
+    - pattern: "贸易业务销量([\\d.]+)\\s*(万吨|亿吨|吨)"
+      data_type: "贸易业务销量"
+      product: "贸易"
+    - pattern: "净销量[为约达]([\\d.]+)\\s*(亿吨|万吨|吨)"
+      data_type: "净销量"
+      product: "整体"
+
+  revenue:
+    - pattern: "主营业务收入([\\d.]+)\\s*(亿元|万元|千元)"
+      name: "主营业务收入"
+    - pattern: "自产品销售收入([\\d.]+)\\s*(亿元|万元|千元)"
+      name: "自产品销售收入"
+    - pattern: "营业成本([\\d.]+)\\s*(亿元|万元|千元)"
+      name: "营业成本"
+    - pattern: "自产品销售成本([\\d.]+)\\s*(亿元|万元|千元)"
+      name: "自产品销售成本"
+    - pattern: "营业收入[为约达]([\\d.]+)\\s*(亿元|万元|千元)"
+      name: "营业收入"
+    - pattern: "净利润[为约达]([\\d.]+)\\s*(亿元|万元|千元)"
+      name: "净利润"
+    - pattern: "归属于上市公司股东的净利润[为约达]([\\d.]+)\\s*(亿元|万元|千元)"
+      name: "归母净利润"
+
+  margin:
+    - pattern: "(?<!自)产品综合毛利率[为约达]([\\d.]+)%"
+      product: "综合"
+    - pattern: "自产品综合毛利率[为约达]([\\d.]+)%"
+      product: "自产品综合"
+    - pattern: "骨料及机制砂综合毛利率[为约达]([\\d.]+)%"
+      product: "骨料及机制砂"
+    - pattern: "商品混凝土综合毛利率[为约达]([\\d.]+)%"
+      product: "商品混凝土"

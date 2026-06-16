@@ -4,14 +4,18 @@
 """
 
 from .company import CompanyReport
-from .data_collector import DataCollector, CompanyReportData
+from .data_collector import CompanyDataAggregator, CompanyReportData
 from .dividend_fetcher import DividendFetcher
 from .industry_peers import IndustryPeers
 from .formatter import ReportFormatter
 
+# 向后兼容别名（DataCollector 名称已迁移为 CompanyDataAggregator 以避免与 collectors/base.py 冲突）
+DataCollector = CompanyDataAggregator
+
 __all__ = [
     'CompanyReport',
-    'DataCollector',
+    'CompanyDataAggregator',
+    'DataCollector',  # 向后兼容别名
     'CompanyReportData',
     'DividendFetcher',
     'IndustryPeers',

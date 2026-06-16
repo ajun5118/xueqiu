@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 from typing import List, Optional
 
-from xueqiu_finance.reports.data_collector import DataCollector, CompanyReportData
+from xueqiu_finance.reports.data_collector import CompanyDataAggregator, CompanyReportData
 from xueqiu_finance.reports.formatter import ReportFormatter
 
 
@@ -66,7 +66,7 @@ class CompanyReport:
         """
         # 1. 采集数据
         print(f'[1/3] 采集 {self.symbol} 的财务数据...')
-        collector = DataCollector(
+        collector = CompanyDataAggregator(
             symbol=self.symbol,
             years=self.years,
             industry=self.industry,

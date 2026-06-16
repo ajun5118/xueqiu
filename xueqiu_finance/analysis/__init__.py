@@ -5,8 +5,10 @@
 
 from .indicators_calculator import IndicatorCalculator
 from .indicators_config import IndicatorConfig
+from .mdna_config import MDnAConfig
 
 __all__ = [
     'IndicatorCalculator',
     'IndicatorConfig',
+    'MDnAConfig',
 ]

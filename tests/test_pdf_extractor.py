@@ -8,7 +8,7 @@ import sys
 import io
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
-from xueqiu_finance.pdf_extractor import AnnualReportExtractor, TableDataParser
+from xueqiu_finance.collectors.reports.pdf_extractor import AnnualReportExtractor, TableDataParser
 import pandas as pd
 
 PDF_PATH = 'data/test/600585_2024_年报.pdf'
