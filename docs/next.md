@@ -9,80 +9,124 @@
 ## 当前状态
 
 - **阶段**: Phase 2 - 公司报告模块 → PDF资料提取改进
-- **进行中的任务**: Step 2 - TOC提取与章节定位
-- **上次会话完成**: Step 0 (MinerU评估) + Step 1 (配置体系)
+- **进行中的任务**: Step 1.5 — word坐标法表格提取（验证+实施）
+- **上次会话完成**: Step 0 (MinerU评估) + Step 1 (配置体系) + word坐标法原型验证
 
 ## 会话衔接要点
 
 ### 上次会话做了什么
 
-- 完成 MinerU Agent API 三批测试（1-20页、13-32页、102-109页）
-- 修复测试脚本：OSS上传签名问题、page_range参数支持
-- 详细对比 MinerU vs pdfplumber 提取质量
-- 写出评估报告 `docs/mineru_evaluation.md`
-- **实现 Step 1 配置体系**:
-  - 新建 `xueqiu_finance/config/pdf_extraction.yaml` — 完整YAML配置
-  - 新建 `xueqiu_finance/config/pdf_config.py` — PDFExtractionConfig 加载器
-  - 修改 `pdf_extractor.py` — 所有硬编码值迁移到配置
-  - 更新 `config/__init__.py` 导出 PDFExtractionConfig
-  - 子代理审核通过，修复 P1-P4 四个问题
+1. **Step 0: MinerU API 评估完成**
+   - 三批测试（1-20页、13-32页、102-109页）
+   - 评估报告 `docs/mineru_evaluation.md`
 
-### MinerU 评估结论（Step 0完成）
+2. **Step 1: 配置体系实现完成**
+   - `pdf_extraction.yaml` + `PDFExtractionConfig` + `pdf_extractor.py` 迁移
+   - 子代理审核通过
 
-**核心结论: MinerU效果优秀，应以MinerU为主引擎**
+3. **pdfplumber 财务报表缺失列根因分析**
+   - 根因: 年报财务报表"项目"列和"上年数"列无边框线，lines策略只识别有线的2列
+   - 垂直线 x=285~441（有边框），项目列(0~285)和上年列(441~595)无线
 
-| 场景 | 推荐引擎 | 原因 |
-|------|----------|------|
-| 章节定位 | MinerU | 标题层级识别远超关键词搜索 |
-| MD&A表格 | MinerU | 列名更干净，表格聚合更完整 |
-| 财务报表 | **必须MinerU** | pdfplumber严重缺失列（只有2列/4列） |
-| 简单文本 | pdfplumber | 足够好，无需API调用 |
+4. **word坐标法原型验证（重要发现！）**
+   - pdfplumber 的 `extract_words()` 可获取每个文字的精确(x,y)坐标
+   - 按y分行、按x分列，即可还原完整4列表格，**不依赖边框线**
+   - 三大报表全部4列完整、数据正确 ✅
 
-- Agent API无需Token，≤20页/次，需分批处理
-- 表格输出为HTML格式（含colspan/rowspan），需HTML→DataFrame解析
-- 标题层级识别优秀，可直接用于章节定位
-- Precision API有content_list.json（含坐标），需Token
+### word坐标法验证结果
 
-### 核心策略
+| 报表 | 验证项 | 结果 |
+|------|--------|------|
+| 合并资产负债表 | 货币资金 70,229,347,994 / 68,382,205,847 | ✅ |
+| 合并利润表 | 营业收入 91,029,615,303 / 141,157,206,613 | ✅ |
+| 合并现金流量表 | 销售商品收到现金 100,983,809,524 | ✅ |
 
-1. **配置驱动** — 所有关键词、章节映射、表格类型规则外置到YAML
-2. **先定位再提取** — TOC→章节→页面→表格，层层缩小范围
-3. **分层策略** — MinerU为主 → pdfplumber本地回退 → 低置信度标注说明
-4. **先易后难** — 先做配置和基础设施，再做复杂功能
+### 方案对比（更新）
 
-### 计划的6个Step
+| 方案 | 列数 | 数据正确 | 优缺点 |
+|------|------|---------|--------|
+| lines策略 | 2列 | ❌ 严重缺失 | 只识别有边框线区域 |
+| text策略 | 3列 | ⚠️ 部分合并 | 附注和数值混在一列 |
+| **word坐标法** | **4列** | **✅ 完整正确** | 不依赖边框，自动检测列边界 |
+| MinerU API | 4列 | ✅ 完整正确 | 依赖网络，有页数限制 |
+
+### 下一步工作：Step 1.5 — word坐标法深入验证与实施
+
+**核心任务**: 在不同公司、不同年份、不同文档类型中测试word坐标法，发现问题并完善方案
+
+**测试范围**:
+1. 不同公司年报 — 验证列边界自动检测的鲁棒性
+   - 制造业（海螺水泥 600585 — 已验证）
+   - 金融业（如工商银行 601398 — 表格结构可能不同）
+   - 科技业（如中兴通讯 000063 — 可能有研发投入表格）
+   - 房地产（如万科 000002 — 可能有特殊报表格式）
+2. 不同年份 — 同一公司不同年份的PDF格式变化
+   - 600585_2023_年报.pdf（已有）
+3. 招股说明书 — 完全不同的表格结构
+   - 需要找到测试样本
+
+**预期问题**:
+- 列边界自动检测可能不准确（不同PDF排版差异）
+- 多行表头、合并单元格的处理
+- 非表格区域（页眉、页脚、段落文本）的过滤
+- 跨页表格的word坐标法合并
+
+**实施路径**:
+1. 先广泛测试发现问题 → 记录到文档
+2. 根据问题完善word坐标法算法
+3. 集成到 `pdf_extractor.py` 作为 `extract_tables_by_words()` 方法
+4. 在 `AnnualReportExtractor` 中增加自动切换逻辑（lines列数不足时切换word法）
+
+### 计划的Step（更新）
 
 | Step | 名称 | 状态 | 关键产出 |
 |------|------|------|----------|
 | 0 | 实验MinerU API效果 | ✅ 完成 | [评估报告](../docs/mineru_evaluation.md) |
 | 1 | 配置体系设计与实现 | ✅ 完成 | pdf_extraction.yaml + PDFExtractionConfig |
-| 2 | TOC提取与章节定位 | 🔄 下一步 | PDFTocExtractor + PdfSectionLocator |
+| 1.5 | word坐标法验证与实施 | 🔄 进行中 | extract_tables_by_words() + 多样本测试 |
+| 2 | TOC提取与章节定位 | ⬜ 待开始 | PDFTocExtractor + PdfSectionLocator |
 | 3 | 表格类型分类体系 | ⬜ 待开始 | TableClassifier + 置信度评估 |
 | 4 | MinerU API集成 | ⬜ 待开始 | MinerUClient + 双引擎策略 |
 | 5 | 招股说明书提取 | ⬜ 待开始 | ProspectusExtractor + ProspectusCollector |
 
-### 当前阻塞
+### 核心策略（更新）
 
-- 无阻塞项，可直接开始 Step 1
+1. **配置驱动** — 所有关键词、章节映射、表格类型规则外置到YAML
+2. **先定位再提取** — TOC→章节→页面→表格，层层缩小范围
+3. **分层策略** — word坐标法(本地主引擎) → MinerU(云端增强) → 低置信度标注
+4. **先易后难** — 先做配置和基础设施，再做复杂功能
 
-### MinerU API 关键信息
+### MinerU 评估结论（Step 0完成）
 
-- Agent轻量API: 无需Token, ≤20页, ≤10MB, 仅Markdown输出（含HTML表格）
-- Precision API: 需Token, ≤200页, ≤200MB, 输出Markdown+JSON+ZIP
-- page_range参数格式: "1-10"（在提交任务时指定，不是上传后）
-- 每账号每天1000页优先级额度
-- 输出格式: Markdown包含HTML表格（<table>）和标题层级（# ## ###）
-- OSS上传不能设置Content-Type（签名不匹配问题已解决）
+- MinerU效果好，但word坐标法可作为**本地主引擎**，无需网络
+- MinerU作为**云端增强**：处理word法无法解决的复杂版式
+- 双引擎策略：word法(本地优先) + MinerU(云端补充)
+
+### word坐标法原型代码（已验证，待集成）
+
+```python
+def extract_table_by_words(page, col_thresholds=None):
+    """基于word位置提取表格（解决pdfplumber线条策略缺失列的问题）
+    
+    核心原理: extract_words()获取每个文字的精确坐标，
+    按y坐标分行、按x坐标分列，还原完整表格——不依赖边框线。
+    """
+    words = page.extract_words(x_tolerance=3, y_tolerance=3)
+    # 按y分行（5像素误差容限）
+    # 自动检测列边界（x坐标密度峰值+间隙）
+    # 按列阈值分配word到列
+    # 返回二维字符串列表
+```
 
 ### 代码审计发现
 
 **现有pdf_extractor.py的缺陷:**
 1. 无章节定位能力 — 只有关键词搜索页面
 2. 无表格类型分类 — 返回原始DataFrame无类型标注
-3. 所有配置硬编码 — HEADER_KEYWORDS等4个常量无法扩展
+3. ~~所有配置硬编码~~ — ✅ 已迁移到YAML配置
 4. 跨页合并列对齐错误 — _align_for_concat简单填充导致4列→2列
-5. 财务报表提取失败 — 三大报表列数不对（pdfplumber只得到2列，应为4列）
-6. 无边框表格无法识别 — pdfplumber line-based策略对此失效
+5. ~~财务报表提取失败~~ — ✅ word坐标法已验证可行，待集成
+6. ~~无边框表格无法识别~~ — ✅ word坐标法不依赖边框线
 
 **现有mdna_extractor.py的优势（可参考）:**
 - 双策略章节定位（严格/宽松）
@@ -95,12 +139,15 @@
 
 | 文件 | 作用 |
 |------|------|
-| `scripts/test_mineru_api.py` | MinerU API测试脚本（待运行） |
-| `collectors/reports/pdf_extractor.py` | 核心PDF提取引擎（需改进） |
+| `scripts/test_mineru_api.py` | MinerU API测试脚本 |
+| `collectors/reports/pdf_extractor.py` | 核心PDF提取引擎（需增加word法） |
 | `collectors/reports/mdna_extractor.py` | HTML MD&A提取器（成熟，参考模式） |
 | `collectors/reports/pdf_collector.py` | PDF ReportCollector适配器 |
-| `models/report.py` | 数据模型（ReportDocument + ExtractedReport） |
+| `models/report.py` | 数据模型 |
+| `xueqiu_finance/config/pdf_extraction.yaml` | PDF提取配置 |
+| `xueqiu_finance/config/pdf_config.py` | 配置加载器 |
 | `D:\.claude\plans\compiled-whistling-toucan.md` | 完整计划文件 |
+| `docs/mineru_evaluation.md` | MinerU评估报告（含根因分析） |
 
 ## 参考文档
 
