@@ -84,6 +84,12 @@ keywords:
     - 报告分部
     - 主要客户
 
+  # 表格脚注标记（末行出现则需过滤）
+  table_footer:
+    - 刊载于
+    - 财务报表附注为
+    - 为本财务报表
+
 # ── 正则表达式模式 ──
 
 patterns:
@@ -322,6 +328,16 @@ engines:
     cross_page:
       header_similarity: 0.85
       edge_proximity_ratio: 0.12
+    # word坐标法配置（不依赖边框线，按文字坐标分行分列）
+    word_coord:
+      y_tolerance: 5           # y坐标分行容限（像素）
+      x_tolerance: 3           # extract_words() x容限
+      min_gap_ratio: 0.02      # 最小间隙比例（相对页面宽度）
+      cluster_tolerance: 15    # 列边界聚类容限（像素）
+      min_cluster_ratio: 0.15  # 最小聚类行数占比
+      header_top_ratio: 0.12   # 页眉区域占比（页面顶部）
+      footer_bottom_ratio: 0.05 # 页脚区域占比（页面底部）
+      min_cols_financial: 4    # 财务报表最少列数
 
   mineru:
     api_base: "https://mineru.net"

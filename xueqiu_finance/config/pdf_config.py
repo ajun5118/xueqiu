@@ -44,6 +44,7 @@ _DEFAULTS: dict = {
         ],
         'table_complete': ['合计', '小计', '总计', '净额', '合计数'],
         'new_table_start': ['项目', '类别', '类别/项目', '报告分部', '主要客户'],
+        'table_footer': ['刊载于', '财务报表附注为', '为本财务报表'],
     },
     'patterns': {
         'percentage_point': r'(上升|下降)\s*([\d.]+)\s*个百分点',
@@ -54,6 +55,30 @@ _DEFAULTS: dict = {
         'max_empty_cells_fill': 2,
         'search_start_ratio': 0.3,
         'max_header_rows': 3,
+    },
+    'engines': {
+        'pdfplumber': {
+            'strategies': ['lines', 'text', 'mixed'],
+            'quality_threshold': {'min_rows': 3, 'min_cols': 3},
+            'cross_page': {
+                'header_similarity': 0.85,
+                'edge_proximity_ratio': 0.12,
+            },
+            'word_coord': {
+                'y_tolerance': 5,
+                'x_tolerance': 3,
+                'min_gap_ratio': 0.02,
+                'cluster_tolerance': 15,
+                'min_cluster_ratio': 0.15,
+                'header_top_ratio': 0.12,
+                'footer_bottom_ratio': 0.05,
+                'min_cols_financial': 4,
+            },
+        },
+        'mineru': {
+            'api_base': 'https://mineru.net',
+            'api_version': 'v1',
+        },
     },
 }
 
@@ -112,7 +137,6 @@ class PDFExtractionConfig:
         字典类型递归合并，列表/标量直接替换。
         返回全新字典，不共享对输入的引用。
         """
-        import copy
         result = copy.deepcopy(base)
         for key, value in override.items():
             if (key in result
@@ -164,6 +188,11 @@ class PDFExtractionConfig:
     def get_new_table_start_keywords(cls) -> List[str]:
         """新表格起始标记关键词"""
         return cls.get_keywords('new_table_start')
+
+    @classmethod
+    def get_table_footer_keywords(cls) -> List[str]:
+        """表格脚注关键词（末行出现需过滤）"""
+        return cls.get_keywords('table_footer')
 
     # ── 正则模式访问器 ──
 
@@ -276,6 +305,16 @@ class PDFExtractionConfig:
         """
         config = cls.load()
         return config.get('engines', {}).get(engine_name, {})
+
+    @classmethod
+    def get_word_coord_config(cls) -> dict:
+        """获取word坐标法配置
+
+        Returns:
+            word坐标法配置字典，包含 y_tolerance, x_tolerance 等参数
+        """
+        pdfplumber_config = cls.get_engine_config('pdfplumber')
+        return pdfplumber_config.get('word_coord', {})
 
     @classmethod
     def clear_cache(cls):

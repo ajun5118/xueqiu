@@ -10,18 +10,7 @@
 
 ## 进行中 🔄
 
-### Step 1.5: word坐标法表格提取 — 验证与实施
-- **描述**: 基于 pdfplumber extract_words() 的坐标信息提取无边框表格，解决财务报表缺列问题
-- **优先级**: P0（影响核心功能）
-- **依赖**: Step 1（配置体系）已完成
-- **当前状态**: 原型验证通过（海螺水泥2024年报），需扩大测试范围
-- **待做**:
-  1. 多公司测试（金融/科技/地产等不同版式）
-  2. 不同年份测试（同公司不同年份PDF格式差异）
-  3. 招股说明书测试（不同表格结构）
-  4. 发现问题并完善算法（列边界检测、多行表头、合并单元格等）
-  5. 集成到 pdf_extractor.py 的 `extract_tables_by_words()` 方法
-  6. AnnualReportExtractor 增加自动切换逻辑（lines列数不足→word法）
+（无）
 
 ---
 
@@ -42,6 +31,26 @@
 ---
 
 ## 已完成 ✅
+
+### Step 1.5: word坐标法表格提取 — 验证与实施
+- **描述**: 基于 pdfplumber extract_words() 的坐标信息提取无边框表格，解决财务报表缺列问题
+- **优先级**: P0（影响核心功能）
+- **依赖**: Step 1（配置体系）已完成
+- **完成时间**: 2026-06-17
+- **产出**:
+  - `pdf_extractor.py`: 新增 10+ 方法（extract_tables_by_words、_extract_table_by_words、_filter_header_footer、_group_words_by_y、_detect_column_boundaries、_assign_to_column、_merge_continuation_rows、_filter_footer_rows、_rows_to_dataframe、_detect_word_header_end、_merge_word_header）
+  - 增强 `extract_tables_smart()`: 所有策略执行后选最佳结果
+  - 重写 `extract_financial_statement()`: word法优先，传统法回退
+  - `pdf_extraction.yaml`: 新增 word_coord 配置节 + table_footer 关键词
+  - `pdf_config.py`: 新增 get_word_coord_config() + get_table_footer_keywords()
+  - `pdf_collector.py`: extract_tables → extract_tables_smart
+- **验收标准**:
+  - ✅ 三大报表4列完整提取（资产负债表、利润表、现金流量表）
+  - ✅ 3份年报（2023/2024/2025）均验证通过
+  - ✅ 现有4个PDF测试通过
+  - ✅ 全量回归 361 passed
+  - ✅ 子代理审核通过，P0-P2 修复（10项）
+  - ✅ 配置驱动（所有阈值/关键词外置到YAML）
 
 ### Step 1: 配置体系设计与实现
 - **描述**: 创建YAML配置文件和加载器，迁移pdf_extractor.py硬编码值

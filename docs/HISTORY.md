@@ -10,6 +10,7 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
+| 20260617-04 | 2026-06-17 | word坐标法表格提取集成（Step 1.5） | [#20260617-04](#20260617-04-word坐标法表格提取集成step-15) |
 | 20260617-03 | 2026-06-17 | pdfplumber财务报表根因分析 + word坐标法原型 | [#20260617-03](#20260617-03-pdfplumber财务报表根因分析--word坐标法原型) |
 | 20260617-02 | 2026-06-17 | PDF资料提取改进 Step 1 - 配置体系实现 | [#20260617-02](#20260617-02-pdf资料提取改进-step-1---配置体系实现) |
 | 20260615-11 | 2026-06-15 | 迁移新浪财经采集器（任务 1.9） | [#20260615-11](#20260615-11-迁移新浪财经采集器任务-19) |
@@ -32,6 +33,72 @@
 | 20260608-01 | 2026-06-08 | 东方财富客户端实现 | [#20260608-01](#20260608-01-东方财富客户端实现) |
 | 20260607-01 | 2026-06-07 | 指标配置系统实现 | [#20260607-01](#20260607-01-指标配置系统实现) |
 | 20260606-01 | 2026-06-06 | 报告生成器实现 | [#20260606-01](#20260606-01-报告生成器实现) |
+
+---
+
+## 20260617-04: word坐标法表格提取集成（Step 1.5）
+
+**日期**: 2026-06-17
+**任务**: Step 1.5 — word坐标法表格提取验证与实施
+
+### 完成内容
+
+1. **word坐标法核心算法实现**
+   - `_extract_table_by_words(page)`: 核心方法，基于extract_words()坐标分行分列
+   - `_filter_header_footer(words, page)`: 页眉页脚过滤（y坐标+文本特征双重判断）
+   - `_group_words_by_y(words, y_tolerance)`: 按y坐标分行（移动平均减少误差）
+   - `_detect_column_boundaries(rows_raw)`: 列边界自动检测（x间隙聚类）
+   - `_assign_to_column(word, col_thresholds)`: word分配到列
+   - `_merge_continuation_rows(rows)`: 续行合并（长文字换行场景）
+   - `_filter_footer_rows(rows)`: 末行脚注过滤（"刊载于..."等）
+   - `_detect_word_header_end(rows)`: 表头结束行检测
+   - `_merge_word_header(header_rows)`: 多行表头合并
+   - `_rows_to_dataframe(rows)`: 行数据转DataFrame
+
+2. **公共方法集成**
+   - `extract_tables_by_words(pages)`: 公共接口，含跨页合并
+   - `extract_tables_smart()`: 增强为所有策略执行后选最佳结果（列数最多）
+   - `extract_financial_statement()`: 重写为word法优先+传统法回退
+
+3. **配置体系**
+   - `pdf_extraction.yaml`: 新增 `engines.pdfplumber.word_coord` 配置节（8个参数）
+   - `pdf_extraction.yaml`: 新增 `keywords.table_footer` 关键词
+   - `pdf_config.py`: 新增 `get_word_coord_config()` 和 `get_table_footer_keywords()`
+   - `pdf_config.py`: `_DEFAULTS` 新增 word_coord 和 table_footer 默认值
+
+4. **PdfReportCollector升级**
+   - `extract_tables` 改用 `extract_tables_smart`，使word法自动生效
+
+5. **子代理审核**
+   - 审核发现3个P0、8个P1、7个P2问题
+   - 修复所有P0和主要P1：
+     - P0-1: `_group_words_by_y` 输入排序（添加sorted）
+     - P0-2: 续行合并不覆盖数值列（保留上一行值）
+     - P0-3: 跨页合并按列数分组避免错合
+     - P1-3: 表头年份误判（排除年份后检测金额格式数字）
+     - P1-5/P1-6: 硬编码关键词迁移到配置（_is_page_header_text, _filter_footer_rows）
+     - P1-7: 策略切换改为所有策略执行后选最佳
+     - P2-2: 冗余import copy清理
+     - P2-4: 添加调试日志
+     - P2-6: y_tolerance语义区分（word_merge vs row_group）
+     - P2-7: 回退选表策略改为选列数最多
+
+### 验证结果
+
+| 年报 | 资产负债表 | 利润表 | 现金流量表 |
+|------|-----------|--------|-----------|
+| 2023 | ✅ 4列 | ✅ 4列 | ✅ 4列 |
+| 2024 | ✅ 4列 | ✅ 4列 | ✅ 4列 |
+| 2025 | ✅ 4列 | ✅ 4列 | ✅ 4列 |
+
+- 全量回归: 361 passed, 3 skipped
+- 现有PDF测试: 全部通过
+
+### 待办
+
+- 不同公司测试（金融/科技/地产等不同版式）
+- 招股说明书测试
+- Step 2: TOC提取与章节定位
 
 ---
 

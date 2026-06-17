@@ -108,18 +108,19 @@ class PdfReportCollector(ReportCollector):
         tables = []
         with AnnualReportExtractor(str(doc.file_path)) as extractor:
             if keywords:
-                # 按关键词搜索页面并提取
+                # 按关键词搜索页面并智能提取（含word坐标法回退）
                 pages = extractor.find_table_pages(keywords, match_all=False)
                 if pages:
-                    page_tables = extractor.extract_tables(pages)
-                    for page_num, dfs in page_tables.items():
-                        for i, df in enumerate(dfs):
-                            tables.append({
-                                'title': f'第{page_num}页-表格{i+1}',
-                                'headers': list(df.columns),
-                                'rows': df.values.tolist(),
-                                'page': page_num,
-                            })
+                    dfs = extractor.extract_tables_smart(pages)
+                    for i, df in enumerate(dfs):
+                        # 找到表格所在页码
+                        page_num = pages[0] if pages else 0
+                        tables.append({
+                            'title': f'第{page_num}页-表格{i+1}',
+                            'headers': list(df.columns),
+                            'rows': df.values.tolist(),
+                            'page': page_num,
+                        })
             else:
                 # 提取主营业务表格
                 main_tables = extractor.extract_main_business_tables()

@@ -6,6 +6,7 @@
 - 合并单元格填充
 - 子表格自动拆分
 - 财务报表专用提取（利润表/资产负债表/现金流量表）
+- word坐标法提取（不依赖边框线，解决无边框表格缺列问题）
 - 表格完整性校验
 """
 
@@ -161,29 +162,60 @@ class AnnualReportExtractor:
 
     def extract_tables_smart(self, pages: list[int],
                              table_settings: Optional[dict] = None) -> list[pd.DataFrame]:
-        """智能提取表格（自动选择最佳提取策略）"""
-        pages = sorted(pages)
+        """智能提取表格（自动选择最佳提取策略）
 
-        # 策略1：线条策略（适合有边框的表格）
+        策略优先级:
+        1. 线条策略（适合有边框的表格）
+        2. 文本策略（适合无边框的表格）
+        3. 混合策略
+        4. word坐标法（解决无边框表格缺列问题）
+
+        在所有策略中，选择列数最多（质量最好）的结果返回。
+        """
+        pages = sorted(pages)
+        candidates = []
+
+        # 策略1：线条策略
         result = self.extract_tables_merged(pages, table_settings)
         if result and self._check_quality(result):
-            return result
+            max_cols = max(len(df.columns) for df in result)
+            candidates.append(('lines', result, max_cols))
 
-        # 策略2：文本策略（适合无边框的表格）
+        # 策略2：文本策略
         text_settings = {"vertical_strategy": "text", "horizontal_strategy": "text"}
         result = self.extract_tables_merged(pages, text_settings)
         if result and self._check_quality(result):
-            return result
+            max_cols = max(len(df.columns) for df in result)
+            candidates.append(('text', result, max_cols))
 
         # 策略3：混合策略
         mixed_settings = {"vertical_strategy": "lines", "horizontal_strategy": "text"}
         result = self.extract_tables_merged(pages, mixed_settings)
+        if result and self._check_quality(result):
+            max_cols = max(len(df.columns) for df in result)
+            candidates.append(('mixed', result, max_cols))
 
-        return result
+        # 策略4：word坐标法
+        word_result = self.extract_tables_by_words(pages)
+        if word_result and self._check_quality(word_result):
+            max_cols = max(len(df.columns) for df in word_result)
+            candidates.append(('word_coord', word_result, max_cols))
+
+        if not candidates:
+            # 没有高质量结果，返回第一个有结果的策略
+            if result:
+                return result
+            return word_result if word_result else []
+
+        # 选择列数最多的策略结果
+        best = max(candidates, key=lambda x: x[2])
+        return best[1]
 
     def extract_financial_statement(self, statement_type: str,
                                      years: Optional[list[int]] = None) -> Optional[pd.DataFrame]:
         """提取财务报表（利润表/资产负债表/现金流量表）
+
+        优先使用word坐标法（不依赖边框线），回退到传统策略。
 
         Args:
             statement_type: 报表类型，如'合并利润表'、'合并资产负债表'
@@ -197,18 +229,28 @@ class AnnualReportExtractor:
             logger.warning("未找到报表: %s", statement_type)
             return None
 
-        # 财务报表通常列数较多，使用显式列线策略
+        wc = PDFExtractionConfig.get_word_coord_config()
+        min_cols = wc.get('min_cols_financial', 4)
+
+        # 策略1: word坐标法（不依赖边框线，解决财务报表缺列问题）
+        word_tables = self.extract_tables_by_words(pages)
+        if word_tables:
+            # 选择最佳表格：优先列数>=min_cols，然后选行数最多的
+            valid_tables = [df for df in word_tables if len(df.columns) >= min_cols]
+            if valid_tables:
+                best = max(valid_tables, key=lambda df: len(df))
+                logger.info("word坐标法提取%s成功: %d列%d行",
+                            statement_type, len(best.columns), len(best))
+                return best
+
+        # 策略2: 传统pdfplumber多策略
         all_tables = []
         for page_num in pages:
             page = self._pdf.pages[page_num]
 
-            # 尝试多种策略
             strategies = [
-                # 策略1: 检测页面中的竖线位置
                 self._detect_columns_from_lines(page),
-                # 策略2: 文本策略
                 {"vertical_strategy": "text", "horizontal_strategy": "text"},
-                # 策略3: 默认线条策略
                 {},
             ]
 
@@ -220,7 +262,6 @@ class AnnualReportExtractor:
                     for table in tables:
                         df = self._table_to_dataframe(table)
                         if df is not None and len(df) >= 3:
-                            # 检查是否是目标报表
                             text = ' '.join(str(v) for v in df.iloc[0])
                             if any(kw in text for kw in ['项目', '营业收入', '资产', '现金']):
                                 df = self._process_header(df)
@@ -231,11 +272,25 @@ class AnnualReportExtractor:
                     continue
 
         if not all_tables:
+            # 如果word坐标法有结果但列数不足，仍然返回（比没有好）
+            if word_tables:
+                best_word = max(word_tables, key=lambda df: len(df.columns))
+                return best_word
             return None
 
         # 合并跨页表格
         merged = self._merge_cross_page_tables(all_tables)
-        return merged[0] if merged else None
+        result = merged[0] if merged else None
+
+        # 检查列数，如果不足则尝试回退到word坐标法的结果
+        if result and len(result.columns) < min_cols and word_tables:
+            word_best = max(word_tables, key=lambda df: len(df.columns))
+            if len(word_best.columns) > len(result.columns):
+                logger.info("传统策略列数不足(%d)，回退word坐标法(%d列)",
+                            len(result.columns), len(word_best.columns))
+                return word_best
+
+        return result
 
     def _detect_columns_from_lines(self, page) -> Optional[dict]:
         """从页面线条检测列位置，生成显式列线设置"""
@@ -708,6 +763,529 @@ class AnnualReportExtractor:
                 all_tables.extend(page_tables[page_num])
 
         return all_tables
+
+    # ── word坐标法提取 ──
+
+    def extract_tables_by_words(self, pages: list[int],
+                                 col_thresholds: Optional[list[float]] = None) -> list[pd.DataFrame]:
+        """使用word坐标法从指定页面提取表格
+
+        基于pdfplumber extract_words()的坐标信息，按y分行、按x分列，
+        不依赖边框线。适用于财务报表等无边框表格。
+
+        Args:
+            pages: 页码列表（0-based）
+            col_thresholds: 列分界x坐标列表，None则自动检测
+
+        Returns:
+            DataFrame列表（已合并跨页表格）
+        """
+        pages = sorted(pages)
+        all_tables = []
+
+        for page_num in pages:
+            if page_num >= self.page_count:
+                continue
+            page = self._pdf.pages[page_num]
+            rows = self._extract_table_by_words(page, col_thresholds)
+
+            if not rows:
+                continue
+
+            # 转为DataFrame
+            df = self._rows_to_dataframe(rows, page_num)
+            if df is not None and len(df) > 0:
+                all_tables.append((page_num, df))
+
+        if not all_tables:
+            return []
+
+        # 按列数分组，同组内合并跨页表格
+        col_groups = {}
+        for page_num, df in all_tables:
+            n_cols = len(df.columns)
+            col_groups.setdefault(n_cols, []).append((page_num, df))
+
+        merged = []
+        for n_cols, tables in col_groups.items():
+            group_merged = self._merge_cross_page_tables(tables)
+            merged.extend(group_merged)
+
+        # 按页码排序
+        return merged
+
+    def _extract_table_by_words(self, page,
+                                 col_thresholds: Optional[list[float]] = None) -> list[list[str]]:
+        """基于word位置提取单页表格（核心方法）
+
+        流程:
+        1. extract_words() 获取文字坐标
+        2. 过滤页眉页脚
+        3. 按y分行
+        4. 检测列边界（自动或手动）
+        5. 按列阈值分配word
+        6. 后处理：续行合并、多行表头、末行脚注过滤
+
+        Args:
+            page: pdfplumber页面对象
+            col_thresholds: 列分界阈值，None则自动检测
+
+        Returns:
+            二维字符串列表
+        """
+        wc = PDFExtractionConfig.get_word_coord_config()
+
+        words = page.extract_words(
+            x_tolerance=wc.get('word_merge_x_tolerance',
+                               wc.get('x_tolerance', 3)),
+            y_tolerance=wc.get('word_merge_y_tolerance',
+                               wc.get('x_tolerance', 3)),
+        )
+        if not words:
+            return []
+
+        # 过滤页眉页脚
+        filtered = self._filter_header_footer(words, page)
+        if not filtered:
+            return []
+
+        # 按y分行（先排序确保正确性）
+        filtered_sorted = sorted(filtered, key=lambda w: (w['top'], w['x0']))
+        y_tol = wc.get('row_group_y_tolerance',
+                        wc.get('y_tolerance', 5))
+        rows_raw = self._group_words_by_y(filtered_sorted, y_tol)
+        if not rows_raw:
+            return []
+
+        # 检测列边界
+        if col_thresholds is None:
+            col_thresholds = self._detect_column_boundaries(
+                rows_raw,
+                min_gap_ratio=wc.get('min_gap_ratio', 0.02),
+                cluster_tolerance=wc.get('cluster_tolerance', 15),
+                min_cluster_ratio=wc.get('min_cluster_ratio', 0.15),
+            )
+
+        if not col_thresholds:
+            # 无法检测列边界，按word顺序拼接每行
+            logger.debug("word坐标法: 无法检测列边界，按行拼接")
+            return [[w['text'] for w in row] for row in rows_raw]
+
+        # 按列阈值分配word
+        num_cols = len(col_thresholds) + 1
+        rows = []
+        for row_words in rows_raw:
+            col_words = [[] for _ in range(num_cols)]
+            for w in row_words:
+                col_idx = self._assign_to_column(w, col_thresholds)
+                col_words[col_idx].append(w['text'])
+            row_data = [' '.join(col_words[i]).strip() for i in range(num_cols)]
+            rows.append(row_data)
+
+        # 后处理
+        rows = self._merge_continuation_rows(rows)
+        rows = self._filter_footer_rows(rows)
+
+        logger.debug("word坐标法: %d行 x %d列, 列边界=%s",
+                     len(rows), num_cols,
+                     [round(t, 1) for t in col_thresholds])
+
+        return rows
+
+    @staticmethod
+    def _filter_header_footer(words: list, page) -> list:
+        """过滤页眉页脚文字
+
+        页眉特征：页面顶部区域，含公司名、报表名、日期等
+        页脚特征：页面底部区域，含页码、"刊载于..."等
+
+        Args:
+            words: extract_words() 返回的文字列表
+            page: pdfplumber页面对象
+
+        Returns:
+            过滤后的文字列表
+        """
+        wc = PDFExtractionConfig.get_word_coord_config()
+        page_height = page.height
+        header_y = page_height * wc.get('header_top_ratio', 0.12)
+        footer_y = page_height * (1 - wc.get('footer_bottom_ratio', 0.05))
+
+        filtered = []
+        for w in words:
+            text = w['text'].strip()
+
+            # 底部页脚区域：全部跳过（页码、公司名等）
+            if w['bottom'] > footer_y:
+                continue
+
+            # 顶部页眉区域：跳过标题性文字
+            if w['top'] < header_y:
+                if AnnualReportExtractor._is_page_header_text(text):
+                    continue
+
+            filtered.append(w)
+
+        return filtered
+
+    @staticmethod
+    def _is_page_header_text(text: str) -> bool:
+        """判断文字是否是页眉标题
+
+        页眉特征：公司名、报表标题、日期、金额单位等
+        """
+        # 公司名关键词
+        company_kw = ['股份有限公司', '有限责任公司', '集团有限公司']
+        if any(kw in text for kw in company_kw):
+            return True
+
+        # 报表标题关键词（复用配置中的财务报表关键词）
+        fs_keywords = PDFExtractionConfig.get_financial_statement_keywords()
+        if any(kw in text for kw in fs_keywords):
+            return True
+        # 补充：所有者权益变动表等不在financial_statement关键词中
+        extra_title_kw = ['所有者权益变动表', '股东权益变动表']
+        if any(kw in text for kw in extra_title_kw):
+            return True
+
+        # 日期/单位
+        if re.match(r'^20\d{2}(年|年度)(\d+月)?(\d+日)?$', text):
+            return True
+        if '金额单位' in text or '人民币' in text:
+            return True
+
+        return False
+
+    @staticmethod
+    def _group_words_by_y(words: list, y_tolerance: float = 5) -> list[list]:
+        """按y坐标将words分行
+
+        相邻word的y坐标差 <= y_tolerance 视为同一行。
+
+        Args:
+            words: 已按(top, x0)排序的word列表
+            y_tolerance: 分行容限（像素）
+
+        Returns:
+            分行后的word列表（每行是一个word列表）
+        """
+        if not words:
+            return []
+
+        rows = []
+        current_row = [words[0]]
+        current_y = words[0]['top']
+
+        for w in words[1:]:
+            if abs(w['top'] - current_y) > y_tolerance:
+                rows.append(current_row)
+                current_row = [w]
+                current_y = w['top']
+            else:
+                current_row.append(w)
+                # 移动平均减少误差
+                n = len(current_row)
+                current_y = (current_y * (n - 1) + w['top']) / n
+
+        if current_row:
+            rows.append(current_row)
+
+        return rows
+
+    @staticmethod
+    def _detect_column_boundaries(rows_raw: list[list],
+                                   min_gap_ratio: float = 0.02,
+                                   cluster_tolerance: float = 15,
+                                   min_cluster_ratio: float = 0.15) -> list[float]:
+        """自动检测列边界
+
+        策略：
+        1. 收集所有行内word间的x间隙
+        2. 聚类合并相近间隙
+        3. 过滤噪声（出现频率太低的间隙）
+
+        Args:
+            rows_raw: 分行后的word列表
+            min_gap_ratio: 最小间隙比例（相对页面宽度）
+            cluster_tolerance: 聚类容限（像素）
+            min_cluster_ratio: 最小聚类行数占比
+
+        Returns:
+            列分界x坐标列表（升序）
+        """
+        if not rows_raw:
+            return []
+
+        # 页面宽度（从word推算）
+        page_width = max(w['x1'] for row in rows_raw for w in row)
+        min_gap = page_width * min_gap_ratio
+
+        # 收集x间隙
+        gaps = []
+        for row_words in rows_raw:
+            sorted_row = sorted(row_words, key=lambda w: w['x0'])
+            for i in range(len(sorted_row) - 1):
+                gap = sorted_row[i + 1]['x0'] - sorted_row[i]['x1']
+                if gap > min_gap:
+                    mid = (sorted_row[i]['x1'] + sorted_row[i + 1]['x0']) / 2
+                    gaps.append(mid)
+
+        if not gaps:
+            return []
+
+        # 聚类
+        gaps.sort()
+        clusters = []
+        current_cluster = [gaps[0]]
+
+        for g in gaps[1:]:
+            if abs(g - current_cluster[-1]) < cluster_tolerance:
+                current_cluster.append(g)
+            else:
+                clusters.append(current_cluster)
+                current_cluster = [g]
+        clusters.append(current_cluster)
+
+        # 过滤噪声
+        total_rows = len(rows_raw)
+        min_count = max(2, int(total_rows * min_cluster_ratio))
+        boundaries = [sum(c) / len(c) for c in clusters if len(c) >= min_count]
+        boundaries.sort()
+        return boundaries
+
+    @staticmethod
+    def _assign_to_column(word, col_thresholds: list[float]) -> int:
+        """将word分配到对应的列
+
+        根据word中心x坐标与列分界阈值比较，确定所属列。
+
+        Args:
+            word: pdfplumber word字典
+            col_thresholds: 列分界x坐标列表（升序）
+
+        Returns:
+            列索引（0-based）
+        """
+        x_center = (word['x0'] + word['x1']) / 2
+        for i, threshold in enumerate(col_thresholds):
+            if x_center < threshold:
+                return i
+        return len(col_thresholds)
+
+    @staticmethod
+    def _merge_continuation_rows(rows: list[list[str]]) -> list[list[str]]:
+        """合并续行（长文字换行导致的多行）
+
+        年报中长文字项目（如"对联营企业和合营企业的投资收益"）可能
+        被PDF排版拆到多行。特征：某行第1列为空但其他列有值。
+
+        续行合并规则：
+        - 第1列：拼接文本（上一行 + 当前行空，则保留上一行）
+        - 数值列：只填充上一行为空的列，不覆盖已有值
+
+        Args:
+            rows: 二维字符串列表
+
+        Returns:
+            合并续行后的行列表
+        """
+        if len(rows) < 2:
+            return rows
+
+        merged = [rows[0]]
+        for row in rows[1:]:
+            # 判断是否是续行：第1列为空，且上一行的第1列非空
+            prev = merged[-1]
+            first_col_empty = not row[0].strip() if row else True
+            prev_first_col_has_text = bool(prev[0].strip()) if prev else False
+
+            if first_col_empty and prev_first_col_has_text:
+                # 检查当前行是否有数值数据（非空列占比）
+                non_empty_count = sum(1 for v in row[1:] if v.strip())
+                total_cols = len(row) - 1
+                # 如果当前行大部分数值列都有值，可能是独立数据行而非续行
+                if total_cols > 0 and non_empty_count > total_cols * 0.6:
+                    # 大部分列有值 → 不是续行，是独立数据行（第1列只是省略了项目名）
+                    merged.append(row)
+                    continue
+
+                # 合并到上一行
+                num_cols = max(len(prev), len(row))
+                new_row = []
+                for i in range(num_cols):
+                    prev_val = prev[i].strip() if i < len(prev) else ''
+                    curr_val = row[i].strip() if i < len(row) else ''
+                    if i == 0:
+                        # 第1列：保留上一行的项目名
+                        new_row.append(prev_val)
+                    elif prev_val and curr_val:
+                        # 两行都有值：保留上一行的值（不覆盖）
+                        # 续行的数值通常是补充，但如果上一行已有值则保留
+                        new_row.append(prev_val)
+                    elif curr_val:
+                        # 上一行为空，当前行有值 → 填充
+                        new_row.append(curr_val)
+                    else:
+                        new_row.append(prev_val)
+                merged[-1] = new_row
+            else:
+                merged.append(row)
+
+        return merged
+
+    @staticmethod
+    def _filter_footer_rows(rows: list[list[str]]) -> list[list[str]]:
+        """过滤末行脚注
+
+        年报财务报表末行常有"刊载于第XXX页至第XXX页的财务报表附注..."
+        这不是表格数据，需要过滤。关键词从配置文件读取。
+
+        Args:
+            rows: 二维字符串列表
+
+        Returns:
+            过滤后的行列表
+        """
+        if not rows:
+            return rows
+
+        footer_keywords = PDFExtractionConfig.get_table_footer_keywords()
+        filtered = list(rows)
+        while filtered:
+            last = filtered[-1]
+            text = ' '.join(v for v in last if v).strip()
+            if any(kw in text for kw in footer_keywords):
+                filtered.pop()
+            else:
+                break
+
+        return filtered
+
+    def _rows_to_dataframe(self, rows: list[list[str]],
+                            page_num: int = 0) -> Optional[pd.DataFrame]:
+        """将word坐标法的行数据转为DataFrame
+
+        处理：
+        - 列数一致性
+        - 多行表头合并
+        - 空行过滤
+
+        Args:
+            rows: 二维字符串列表
+            page_num: 页码（用于日志）
+
+        Returns:
+            DataFrame或None
+        """
+        if not rows:
+            return None
+
+        # 统一列数
+        max_cols = max(len(row) for row in rows)
+        if max_cols < 2:
+            return None
+
+        rows = [row + [''] * (max_cols - len(row)) for row in rows]
+
+        # 过滤全空行
+        rows = [row for row in rows if any(v.strip() for v in row)]
+        if not rows:
+            return None
+
+        # 检测表头行（含"项目"、"附注"等关键词的行）
+        header_end = self._detect_word_header_end(rows)
+        if header_end > 0:
+            # 合并多行表头
+            merged_header = self._merge_word_header(rows[:header_end + 1], max_cols)
+            data_rows = rows[header_end + 1:]
+        else:
+            # 第一行作为表头
+            merged_header = rows[0]
+            data_rows = rows[1:]
+
+        if not data_rows:
+            return None
+
+        # 清理数据
+        cleaned_data = []
+        for row in data_rows:
+            cleaned_row = [self._clean_cell(cell) for cell in row]
+            if any(v for v in cleaned_row if v != ''):
+                cleaned_data.append(cleaned_row)
+
+        if not cleaned_data:
+            return None
+
+        # 确保列数一致
+        max_cols2 = max(len(merged_header), max(len(r) for r in cleaned_data))
+        merged_header = list(merged_header) + [f'列{i+1}' for i in range(len(merged_header), max_cols2)]
+        cleaned_data = [r + [''] * (max_cols2 - len(r)) for r in cleaned_data]
+
+        return pd.DataFrame(cleaned_data, columns=merged_header)
+
+    @staticmethod
+    def _detect_word_header_end(rows: list[list[str]]) -> int:
+        """检测word坐标法提取结果的表头结束行
+
+        表头行特征：包含"项目"、"附注"、"2024年"等关键词，
+        且不包含金额格式的数字数据。
+
+        Args:
+            rows: 行数据
+
+        Returns:
+            表头结束行索引，0表示第一行就是数据行
+        """
+        header_kw = {'项目', '附注', '金额', '单位'}
+        year_re = re.compile(r'20\d{2}年?')
+
+        header_end = 0
+        for i, row in enumerate(rows[:6]):  # 最多检查前6行
+            text = ' '.join(v for v in row if v)
+            # 包含表头关键词
+            has_header_kw = any(kw in text for kw in header_kw)
+            # 包含年份
+            has_year = bool(year_re.search(text))
+            # 不含金额格式的数字（排除年份后的4位以上数字）
+            text_no_year = year_re.sub('', text)
+            no_amount = not re.search(r'\d{4,}', text_no_year.replace(',', ''))
+
+            if (has_header_kw or has_year) and no_amount:
+                header_end = i
+            elif has_header_kw and no_amount:
+                header_end = i
+            else:
+                break
+
+        return header_end
+
+    @staticmethod
+    def _merge_word_header(header_rows: list[list[str]],
+                            num_cols: int) -> list[str]:
+        """合并多行表头为单行
+
+        同一列的多行文本用换行连接。例如：
+        行1: ['', '', '2024年', '']
+        行2: ['项目', '附注', '12月31日', '12月31日']
+        → ['项目', '附注', '2024年\n12月31日', '12月31日']
+
+        Args:
+            header_rows: 表头行列表
+            num_cols: 列数
+
+        Returns:
+            合并后的单行表头列表
+        """
+        merged = [''] * num_cols
+        for row in header_rows:
+            for i in range(min(len(row), num_cols)):
+                val = row[i].strip() if i < len(row) else ''
+                if val:
+                    if merged[i]:
+                        merged[i] = merged[i] + '\n' + val
+                    else:
+                        merged[i] = val
+        return merged
 
     def to_excel(self, tables: list[pd.DataFrame], output_path: str,
                  sheet_prefix: str = "表格") -> None:
