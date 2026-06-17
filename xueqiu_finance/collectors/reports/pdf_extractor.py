@@ -16,33 +16,16 @@ from typing import Optional
 import pandas as pd
 import pdfplumber
 
+from xueqiu_finance.config.pdf_config import PDFExtractionConfig
+
 logger = logging.getLogger(__name__)
 
-# 表头关键词（用于检测表头行）
-HEADER_KEYWORDS = [
-    '项目', '金额', '单位', '同比', '比重', '占比', '合计', '小计',
-    '营业收入', '营业成本', '毛利率', '净利润', '资产', '负债',
-    '现金', '流量', '利润', '费用', '收入', '成本', '本年', '上年',
-    '期末', '期初', '年初', '年末', '增减', '变动',
-    '主要', '分产品', '分地区', '分行业', '分类',
-    '调整后', '调整前',  # 会计调整相关
-]
-
-# 子表格标题关键词（用于检测子表格边界）
-SUB_TABLE_KEYWORDS = [
-    '主营业务分行业', '主营业务分品种', '主营业务分地区',
-    '主营业务分产品', '分销售模式', '按产品分类',
-    '按地区分类', '按行业分类',
-]
-
-# 财务报表关键词（用于识别财务报表页面）
-FINANCIAL_STATEMENT_KEYWORDS = [
-    '合并利润表', '合并资产负债表', '合并现金流量表',
-    '母公司利润表', '母公司资产负债表', '母公司现金流量表',
-]
-
-# 百分点描述模式
-PERCENTAGE_POINT_RE = re.compile(r'(上升|下降)\s*([\d.]+)\s*个百分点')
+# 向后兼容别名（已废弃，请使用 PDFExtractionConfig）
+# 注意: 这些在导入时求值，clear_cache() 后不会更新
+HEADER_KEYWORDS = PDFExtractionConfig.get_header_keywords()
+SUB_TABLE_KEYWORDS = PDFExtractionConfig.get_sub_table_keywords()
+FINANCIAL_STATEMENT_KEYWORDS = PDFExtractionConfig.get_financial_statement_keywords()
+PERCENTAGE_POINT_RE = re.compile(PDFExtractionConfig.get_percentage_point_pattern())
 
 
 class AnnualReportExtractor:
@@ -104,9 +87,11 @@ class AnnualReportExtractor:
         return matched
 
     def find_table_pages_fast(self, keywords: list[str],
-                              start_ratio: float = 0.3,
+                              start_ratio: Optional[float] = None,
                               match_all: bool = True) -> list[int]:
         """快速搜索表格页（从PDF中间开始搜索）"""
+        if start_ratio is None:
+            start_ratio = PDFExtractionConfig.get_threshold('search_start_ratio', 0.3)
         start = int(self.page_count * start_ratio)
         return self.find_table_pages(keywords, start_page=start, match_all=match_all)
 
@@ -325,7 +310,7 @@ class AnnualReportExtractor:
         if len(non_empty) > 1:
             return False
         text = ' '.join(non_empty)
-        return any(kw in text for kw in SUB_TABLE_KEYWORDS) and len(text) <= 25
+        return any(kw in text for kw in PDFExtractionConfig.get_sub_table_keywords()) and len(text) <= 25
 
     def _fill_merged_cells(self, data: list) -> list:
         """向下填充合并单元格"""
@@ -347,7 +332,7 @@ class AnnualReportExtractor:
                     empty_count = 0
                 elif last_value is not None:
                     empty_count += 1
-                    if empty_count <= 2:
+                    if empty_count <= int(PDFExtractionConfig.get_threshold('max_empty_cells_fill', 2)):
                         filled[row_idx][col_idx] = last_value
                     else:
                         last_value = None
@@ -374,8 +359,10 @@ class AnnualReportExtractor:
             return df
         return self._merge_header_rows(df, header_rows)
 
-    def _detect_header_rows(self, df: pd.DataFrame, max_rows: int = 3) -> list[int]:
+    def _detect_header_rows(self, df: pd.DataFrame, max_rows: Optional[int] = None) -> list[int]:
         """检测前N行中哪些是表头行"""
+        if max_rows is None:
+            max_rows = int(PDFExtractionConfig.get_threshold('max_header_rows', 3))
         header_rows = []
         for i in range(min(max_rows, len(df))):
             row = df.iloc[i]
@@ -392,7 +379,7 @@ class AnnualReportExtractor:
         """判断是否是表头行"""
         text = ' '.join(str(v) for v in row)
         text_no_year = re.sub(r'20\d{2}年?', '', text)
-        has_kw = any(kw in text for kw in HEADER_KEYWORDS)
+        has_kw = any(kw in text for kw in PDFExtractionConfig.get_header_keywords())
         no_decimal = not re.search(r'\d+\.\d{2,}', text_no_year)
         return has_kw and no_decimal
 
@@ -493,7 +480,7 @@ class AnnualReportExtractor:
         first_col = str(row.iloc[0]).strip() if row.iloc[0] is not None else ''
 
         # 必须包含子表格关键词
-        has_keyword = any(kw in first_col for kw in SUB_TABLE_KEYWORDS)
+        has_keyword = any(kw in first_col for kw in PDFExtractionConfig.get_sub_table_keywords())
         if not has_keyword:
             return False
 
@@ -594,7 +581,7 @@ class AnnualReportExtractor:
         curr_first_row = self._normalize_row(curr_df.iloc[0])
         similarity = self._calc_header_similarity(prev_header, curr_first_row)
 
-        if similarity >= 0.85:
+        if similarity >= PDFExtractionConfig.get_threshold('header_similarity', 0.85):
             return True
 
         # 条件6：首行不是表头行 → 续表数据
@@ -625,7 +612,7 @@ class AnnualReportExtractor:
         curr_first = self._normalize_row(curr_df.iloc[0])
         similarity = self._calc_header_similarity(prev_header, curr_first)
 
-        if similarity >= 0.85:
+        if similarity >= PDFExtractionConfig.get_threshold('header_similarity', 0.85):
             return curr_df.iloc[1:].reset_index(drop=True)
         return curr_df
 
@@ -636,7 +623,7 @@ class AnnualReportExtractor:
             return False
         last_row = df.iloc[-1]
         last_text = ' '.join(str(v) for v in last_row)
-        complete_keywords = ['合计', '小计', '总计', '净额', '合计数']
+        complete_keywords = PDFExtractionConfig.get_table_complete_keywords()
         return any(kw in last_text for kw in complete_keywords)
 
     @staticmethod
@@ -646,7 +633,7 @@ class AnnualReportExtractor:
             return False
         first_row = df.iloc[0]
         first_text = ' '.join(str(v) for v in first_row)
-        start_keywords = ['项目', '类别', '类别/项目', '报告分部', '主要客户']
+        start_keywords = PDFExtractionConfig.get_new_table_start_keywords()
         return any(kw in first_text for kw in start_keywords)
 
     # ── 校验 ──
@@ -664,7 +651,7 @@ class AnnualReportExtractor:
             for i in range(2, min(5, len(df))):
                 row = self._normalize_row(df.iloc[i])
                 sim = self._calc_header_similarity(first_row, row)
-                if sim >= 0.9:
+                if sim >= PDFExtractionConfig.get_threshold('duplicate_header_similarity', 0.9):
                     issues.append(f'第{i+1}行疑似重复表头(相似度{sim:.0%})')
                     break
 
@@ -693,9 +680,11 @@ class AnnualReportExtractor:
 
     def extract_by_keywords(self, keywords: list[str],
                             table_settings: Optional[dict] = None,
-                            start_ratio: float = 0.3,
+                            start_ratio: Optional[float] = None,
                             match_all: bool = True) -> list[pd.DataFrame]:
         """按关键词搜索并提取表格（最常用的高层接口）"""
+        if start_ratio is None:
+            start_ratio = PDFExtractionConfig.get_threshold('search_start_ratio', 0.3)
         pages = self.find_table_pages_fast(keywords, start_ratio, match_all)
         if not pages:
             logger.info("未找到包含关键词 %s 的页面", keywords)
@@ -748,8 +737,8 @@ class TableDataParser:
     YEAR_RE = re.compile(r'(20\d{2})')
     # 单位正则
     UNIT_RE = re.compile(r'\(([^)]+)\)')
-    # 百分点描述
-    PP_RE = re.compile(r'(上升|下降)\s*([\d.]+)\s*个百分点')
+    # 百分点描述（从配置加载，导入时求值，clear_cache() 后不会更新）
+    PP_RE = re.compile(PDFExtractionConfig.get_percentage_point_pattern())
 
     def __init__(self, df: pd.DataFrame):
         self.df = df

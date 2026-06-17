@@ -10,7 +10,8 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
-| 20260616-01 | 2026-06-16 | Phase 2 任务 2.0-2.7（公司报告模块核心架构） | [#20260616-01](#20260616-01-phase-2-任务-20-27公司报告模块核心架构) |
+| 20260617-02 | 2026-06-17 | PDF资料提取改进 Step 1 - 配置体系实现 | [#20260617-02](#20260617-02-pdf资料提取改进-step-1---配置体系实现) |
+| 20260617-01 | 2026-06-17 | PDF资料提取改进 Step 0 - MinerU API评估 | [#20260617-01](#20260617-01-pdf资料提取改进-step-0---mineru-api评估) |
 | 20260615-11 | 2026-06-15 | 迁移新浪财经采集器（任务 1.9） | [#20260615-11](#20260615-11-迁移新浪财经采集器任务-19) |
 | 20260615-10 | 2026-06-15 | 迁移东方财富采集器（任务 1.8） | [#20260615-10](#20260615-10-迁移东方财富采集器任务-18) |
 | 20260615-09 | 2026-06-15 | 迁移雪球网采集器（任务 1.7） | [#20260615-09](#20260615-09-迁移雪球网采集器任务-17) |
@@ -31,6 +32,87 @@
 | 20260608-01 | 2026-06-08 | 东方财富客户端实现 | [#20260608-01](#20260608-01-东方财富客户端实现) |
 | 20260607-01 | 2026-06-07 | 指标配置系统实现 | [#20260607-01](#20260607-01-指标配置系统实现) |
 | 20260606-01 | 2026-06-06 | 报告生成器实现 | [#20260606-01](#20260606-01-报告生成器实现) |
+
+---
+
+## 20260617-02: PDF资料提取改进 Step 1 - 配置体系实现
+
+**日期**: 2026-06-17
+**任务**: Step 1 - 配置体系设计与实现
+
+### 完成内容
+
+1. **新建 `xueqiu_finance/config/pdf_extraction.yaml`**
+   - 5类关键词（header_detection, sub_table_boundary, financial_statement, table_complete, new_table_start）
+   - 正则模式（percentage_point）
+   - 6个数值阈值（header_similarity, duplicate_header_similarity, max_empty_cells_fill, search_start_ratio, max_header_rows）
+   - 年报章节定义（9个章节 + 12个表格分类规则）
+   - 招股书章节定义（6个章节 + 2个分类规则）
+   - 引擎配置（pdfplumber + mineru）
+
+2. **新建 `xueqiu_finance/config/pdf_config.py`**
+   - `PDFExtractionConfig` 类，遵循 MDnAConfig/IndicatorConfig 模式
+   - `_DEFAULTS` 字典包含所有原始硬编码值
+   - `_deep_merge` 支持部分YAML覆盖
+   - 便捷访问器：`get_header_keywords()`, `get_sub_table_keywords()` 等
+   - 章节访问器：`get_chapters()`, `get_chapter_config()` — Step 2+ 用
+   - 表格分类访问器：`get_table_classification_rules()` — Step 3+ 用
+   - 引擎访问器：`get_engine_config()` — Step 4+ 用
+
+3. **修改 `xueqiu_finance/collectors/reports/pdf_extractor.py`**
+   - 模块级4个常量替换为向后兼容别名（从配置加载）
+   - 方法内引用改为直接调用 `PDFExtractionConfig` 访问器
+   - 5个方法内嵌关键词替换为配置读取
+   - 6个硬编码阈值替换为 `PDFExtractionConfig.get_threshold()`
+   - `TableDataParser.PP_RE` 从配置加载
+   - `find_table_pages_fast` 和 `extract_by_keywords` 的 `start_ratio` 参数改为 `None` + 配置回退
+
+4. **子代理审核**
+   - 审核通过，4个问题（P1-P4）全部修复
+   - P1: `extract_by_keywords` 的 `start_ratio` 硬编码 → 改为 `None`
+   - P2: `_deep_merge` 浅拷贝 → 改为 `deepcopy`
+   - P4: 添加注释说明 `PP_RE`/`PERCENTAGE_POINT_RE` 不支持热更新
+
+### 验证结果
+
+- ✅ 所有4个PDF测试通过（`pytest tests/test_pdf_extractor.py`）
+- ✅ 向后兼容别名正常工作
+- ✅ `python -c "import xueqiu_finance"` 成功
+- ✅ PDFExtractionConfig 所有访问器测试通过
+
+---
+
+## 20260617-01: PDF资料提取改进 Step 0 - MinerU API评估
+
+**日期**: 2026-06-17
+**任务**: Step 0 - 实验MinerU API效果
+
+### 完成内容
+
+1. **修复测试脚本**
+   - 解决OSS上传签名不匹配问题（不能设置Content-Type）
+   - 增加page_range参数支持（格式"1-10"）
+   - 重构为分批测试（≤20页/次）
+
+2. **MinerU Agent API 三批测试**
+   - 批次1: 第1-20页（目录+MD&A开头）— 16个HTML表格，30个标题
+   - 批次2: 第13-32页（MD&A续+董事会报告）— 13个HTML表格，40个标题
+   - 批次3: 第102-109页（财务报表）— 8个HTML表格
+
+3. **MinerU vs pdfplumber 对比**
+   - 章节定位: MinerU >> pdfplumber（标题层级 vs 关键词搜索）
+   - MD&A表格: MinerU略优（列名干净，表格聚合完整）
+   - 财务报表: **MinerU完胜**（4列完整 vs pdfplumber仅2列，缺失"项目"和"2023年"列）
+
+### 核心结论
+
+**MinerU效果优秀，应以MinerU为主引擎**，pdfplumber为本地回退。
+
+### 产出文件
+
+- `docs/mineru_evaluation.md` — 详细评估报告
+- `scripts/test_mineru_api.py` — 更新的测试脚本
+- `data/mineru_test/` — MinerU提取结果（3个目录）
 
 ---
 

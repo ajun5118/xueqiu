@@ -1,7 +1,7 @@
 # 任务清单
 
-> 当前阶段: Phase 2 - 公司报告模块
-> 日期: 2026-06-16
+> 当前阶段: Phase 2 - 公司报告模块 → PDF资料提取改进
+> 日期: 2026-06-17
 > 负责人: Claude
 >
 > **历史记录编号规则**: `YYYYMMDD-NN`，参见 [DOCS_GUIDE.md](DOCS_GUIDE.md#historymd)
@@ -10,7 +10,10 @@
 
 ## 进行中 🔄
 
-无
+### Step 2: TOC提取与章节定位
+- **描述**: 实现 PDFTocExtractor 和 PdfSectionLocator，从PDF目录定位章节
+- **优先级**: P1
+- **依赖**: Step 1（配置体系）已完成
 
 ---
 
@@ -31,6 +34,33 @@
 ---
 
 ## 已完成 ✅
+
+### Step 1: 配置体系设计与实现
+- **描述**: 创建YAML配置文件和加载器，迁移pdf_extractor.py硬编码值
+- **完成时间**: 2026-06-17
+- **产出**:
+  - `xueqiu_finance/config/pdf_extraction.yaml` — 完整YAML配置
+  - `xueqiu_finance/config/pdf_config.py` — PDFExtractionConfig 加载器
+  - 修改 `pdf_extractor.py` — 所有硬编码值迁移到配置
+  - 更新 `config/__init__.py` 导出
+- **验收标准**:
+  - ✅ YAML配置文件包含5类关键词、正则模式、6个阈值、章节定义、表格分类、引擎配置
+  - ✅ PDFExtractionConfig 遵循 MDnAConfig/IndicatorConfig 模式
+  - ✅ 向后兼容别名（HEADER_KEYWORDS等）仍可导入
+  - ✅ 所有4个PDF测试通过
+  - ✅ 子代理独立审核通过，P1-P4全部修复
+
+### Step 0: 实验MinerU API效果
+- **描述**: 评估MinerU Agent API的PDF提取效果
+- **完成时间**: 2026-06-17
+- **产出**:
+  - `docs/mineru_evaluation.md` — 详细评估报告
+  - `scripts/test_mineru_api.py` — 更新的测试脚本
+  - `data/mineru_test/` — MinerU提取结果（3批）
+- **验收标准**:
+  - ✅ 三批测试完成（1-20页、13-32页、102-109页）
+  - ✅ 对比MinerU vs pdfplumber，确认MinerU为主引擎
+  - ✅ 财务报表：MinerU 4列完整 vs pdfplumber仅2列
 
 ### 任务 2.7: 实现报告缓存管理
 - **描述**: 实现 ReportCache，将 ExtractedReport 缓存到 StorageManager.processed 层

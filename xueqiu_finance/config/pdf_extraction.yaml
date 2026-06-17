@@ -1,0 +1,338 @@
+# ============================================================
+# PDF Extraction Configuration
+# xueqiu_finance/config/pdf_extraction.yaml
+# ============================================================
+# PDF表格提取、章节定位、表格分类、引擎选择的配置。
+# 所有值在 pdf_extractor.py 中有硬编码默认值作为回退。
+# 修改此文件即可扩展关键词和调整阈值，无需改代码。
+# ============================================================
+
+# ── 关键词（按功能分组） ──
+
+keywords:
+  # 表头行检测关键词
+  header_detection:
+    - 项目
+    - 金额
+    - 单位
+    - 同比
+    - 比重
+    - 占比
+    - 合计
+    - 小计
+    - 营业收入
+    - 营业成本
+    - 毛利率
+    - 净利润
+    - 资产
+    - 负债
+    - 现金
+    - 流量
+    - 利润
+    - 费用
+    - 收入
+    - 成本
+    - 本年
+    - 上年
+    - 期末
+    - 期初
+    - 年初
+    - 年末
+    - 增减
+    - 变动
+    - 主要
+    - 分产品
+    - 分地区
+    - 分行业
+    - 分类
+    - 调整后
+    - 调整前
+
+  # 子表格边界检测关键词
+  sub_table_boundary:
+    - 主营业务分行业
+    - 主营业务分品种
+    - 主营业务分地区
+    - 主营业务分产品
+    - 分销售模式
+    - 按产品分类
+    - 按地区分类
+    - 按行业分类
+
+  # 财务报表页面识别关键词
+  financial_statement:
+    - 合并利润表
+    - 合并资产负债表
+    - 合并现金流量表
+    - 母公司利润表
+    - 母公司资产负债表
+    - 母公司现金流量表
+
+  # 表格完整标记（末行出现则表示表格结束）
+  table_complete:
+    - 合计
+    - 小计
+    - 总计
+    - 净额
+    - 合计数
+
+  # 新表格起始标记（首行出现则可能是新表格）
+  new_table_start:
+    - 项目
+    - 类别
+    - 类别/项目
+    - 报告分部
+    - 主要客户
+
+# ── 正则表达式模式 ──
+
+patterns:
+  # 百分点描述匹配（如"上升0.91个百分点"）
+  percentage_point: "(上升|下降)\\s*([\\d.]+)\\s*个百分点"
+
+# ── 数值阈值 ──
+
+thresholds:
+  # 表头相似度阈值（_should_merge, _strip_duplicate_header）
+  header_similarity: 0.85
+  # 重复表头检测阈值（_validate_merged_table）
+  duplicate_header_similarity: 0.9
+  # 合并单元格填充最大空格数（_fill_merged_cells）
+  max_empty_cells_fill: 2
+  # 快速搜索起始比例（find_table_pages_fast）
+  search_start_ratio: 0.3
+  # 最大表头行数（_detect_header_rows）
+  max_header_rows: 3
+
+# ── 年报章节定义 ──
+
+annual_report:
+  chapters:
+    - name: 释义
+      keywords: [释义]
+      chapter_number: "一"
+
+    - name: 公司简介和主要财务指标
+      keywords: [公司简介, 主要财务指标]
+      chapter_number: "二"
+      table_types: [主要财务指标]
+
+    - name: 管理层讨论与分析
+      keywords:
+        - 管理层讨论与分析
+        - 董事会报告
+        - 经营情况讨论与分析
+        - 经营分析
+        - 报告期内主要经营
+        - 公司主要业务
+        - 主营业务分析
+      chapter_number: "三"
+      sub_sections:
+        - name: 主营业务分析
+          keywords: [主营业务分析, 收入和成本分析]
+          level: L1
+        - name: 核心竞争力
+          keywords: [核心竞争力分析]
+          level: L1
+        - name: 经营情况讨论与分析
+          keywords: [经营情况讨论与分析]
+          level: L1
+        - name: 收入和成本分析
+          keywords: [收入和成本分析, 收入分析]
+          level: L2
+        - name: 盈利状况分析
+          keywords: [盈利状况分析]
+          level: L2
+        - name: 成本费用分析
+          keywords: [成本费用分析, 成本分析]
+          level: L2
+        - name: 财务状况
+          keywords: [财务状况]
+          level: L2
+      table_types:
+        - 主营业务分行业
+        - 主营业务分品种
+        - 主营业务分地区
+        - 分销售模式
+        - 成本分析
+        - 期间费用
+        - 产品收入成本
+
+    - name: 董事会报告
+      keywords: [董事会报告]
+      chapter_number: "四"
+
+    - name: 公司治理
+      keywords: [公司治理]
+      chapter_number: "五"
+
+    - name: 环境与社会责任
+      keywords: [环境与社会责任]
+      chapter_number: "六"
+
+    - name: 重要事项
+      keywords: [重要事项]
+      chapter_number: "七"
+
+    - name: 股份变动及股东情况
+      keywords: [股份变动, 股东情况]
+      chapter_number: "八"
+
+    - name: 财务报表
+      keywords: [财务报表, 财务会计报告]
+      chapter_number: "十"
+      sub_sections:
+        - name: 审计报告
+          keywords: [审计报告]
+          level: L1
+        - name: 合并资产负债表
+          keywords: [合并资产负债表]
+          level: L1
+        - name: 合并利润表
+          keywords: [合并利润表]
+          level: L1
+        - name: 合并现金流量表
+          keywords: [合并现金流量表]
+          level: L1
+        - name: 母公司资产负债表
+          keywords: [母公司资产负债表]
+          level: L1
+        - name: 母公司利润表
+          keywords: [母公司利润表]
+          level: L1
+        - name: 母公司现金流量表
+          keywords: [母公司现金流量表]
+          level: L1
+        - name: 财务报表附注
+          keywords: [财务报表附注, 附注]
+          level: L1
+      table_types: [三大报表]
+
+  # 表格分类规则
+  table_classification:
+    - type: 主营业务分行业
+      keywords: [分行业, 行业类别]
+      column_patterns: [营业收入, 营业成本, 毛利率]
+
+    - type: 主营业务分品种
+      keywords: [分品种, 分产品]
+      column_patterns: [营业收入, 营业成本, 毛利率]
+
+    - type: 主营业务分地区
+      keywords: [分地区, 按地区分类]
+      column_patterns: [营业收入, 营业成本, 毛利率]
+
+    - type: 分销售模式
+      keywords: [分销售模式, 按销售模式]
+
+    - type: 成本分析
+      keywords: [单位成本, 元/吨, 成本构成]
+      column_patterns: [单位成本, 成本]
+
+    - type: 期间费用
+      keywords: [销售费用, 管理费用, 研发费用, 财务费用]
+
+    - type: 产品收入成本
+      keywords: [毛利率, 营业收入, 营业成本]
+
+    - type: 损益项目
+      keywords: [损益, 利润]
+      required_context: [项目]
+
+    - type: 三大报表
+      keywords: [合并利润表, 合并资产负债表, 合并现金流量表]
+
+    - type: 主要财务指标
+      keywords: [每股收益, 净资产收益率, 毛利率]
+
+    - type: 资产负债
+      keywords: [资产, 负债]
+
+    - type: 现金流量
+      keywords: [现金, 流量]
+
+# ── 招股说明书章节定义 ──
+
+prospectus:
+  chapters:
+    - name: 风险因素
+      keywords: [风险因素, 风险提示]
+      chapter_number: "二"
+      item_pattern: "^(\\d+)[、.]\\s*"
+
+    - name: 发行人基本情况
+      keywords: [发行人基本情况]
+      chapter_number: "四"
+
+    - name: 业务与技术
+      keywords: [业务与技术, 发行人业务]
+      chapter_number: "六"
+      sub_sections:
+        - name: 主要产品
+          keywords: [主要产品, 主营业务]
+          level: L2
+        - name: 主要客户
+          keywords: [前五名客户, 主要客户]
+          level: L2
+        - name: 主要供应商
+          keywords: [前五名供应商, 主要供应商]
+          level: L2
+        - name: 研发情况
+          keywords: [研发投入, 核心技术]
+          level: L2
+      table_types:
+        - 主营业务分行业
+        - 主营业务分品种
+        - 主营业务分地区
+
+    - name: 公司治理
+      keywords: [公司治理]
+      chapter_number: "七"
+
+    - name: 财务会计信息
+      keywords: [财务会计信息, 管理层讨论]
+      chapter_number: "八"
+      sub_sections:
+        - name: 主要财务指标
+          keywords: [主要财务指标]
+          level: L2
+        - name: 经营成果分析
+          keywords: [经营成果分析]
+          level: L2
+      table_types: [三大报表, 主要财务指标]
+
+    - name: 募集资金运用
+      keywords: [募集资金运用, 募集资金使用]
+      chapter_number: "九"
+
+  table_classification:
+    - type: 风险因素
+      keywords: [风险, 不确定性]
+    - type: 募集资金
+      keywords: [募集资金, 投资项目]
+
+# ── 引擎配置 ──
+
+engines:
+  pdfplumber:
+    strategies: [lines, text, mixed]
+    quality_threshold:
+      min_rows: 3
+      min_cols: 3
+    cross_page:
+      header_similarity: 0.85
+      edge_proximity_ratio: 0.12
+
+  mineru:
+    api_base: "https://mineru.net"
+    api_version: "v1"
+    model: "vlm"
+    enable_table: true
+    enable_formula: false
+    is_ocr: false
+    language: "ch"
+    timeout: 300
+    poll_interval: 10
+    max_file_size_mb: 10
+    max_pages_per_batch: 20
+    # Token从环境变量 MINERU_API_TOKEN 读取
