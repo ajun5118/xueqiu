@@ -163,16 +163,29 @@ def ensure_test_pdf(stock_id: str, year: int, data_dir: Path,
         fetcher = SinaBulletinFetcher(use_cache=True)
         announcements = fetcher.get_announcement_list(stock_id, report_type='ndbg')
 
-        # 查找目标年份的公告（优先中文版，排除英文版）
+        # 查找目标年份的公告（优先A股简体中文版）
+        # 排除规则：英文版、港股版、中英双语版
         target_ann = None
         for ann in announcements:
             if ann.year == year:
                 title = ann.title or ''
-                # 排除英文版公告
-                if '英文' not in title and 'English' not in title:
+                # 排除非A股简体中文版公告
+                if any(kw in title for kw in ['英文', 'English', '港股', 'H股', '双语', '中英文']):
+                    continue
+                # 优先选择标题含"年度报告"或"年报"的A股版
+                if '年报' in title or '年度报告' in title:
                     target_ann = ann
                     break
-        # 如果没找到中文版，使用第一个匹配的
+        # 如果没找到标准A股版，找第一个非排除的
+        if not target_ann:
+            for ann in announcements:
+                if ann.year == year:
+                    title = ann.title or ''
+                    if any(kw in title for kw in ['英文', 'English', '港股', 'H股', '双语', '中英文']):
+                        continue
+                    target_ann = ann
+                    break
+        # 最后回退到第一个匹配的
         if not target_ann:
             for ann in announcements:
                 if ann.year == year:
