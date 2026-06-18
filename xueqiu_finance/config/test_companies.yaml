@@ -1,0 +1,133 @@
+# ============================================================
+# PDF Extraction Test Companies Configuration
+# xueqiu_finance/config/test_companies.yaml
+# ============================================================
+# 定义PDF提取测试的公司矩阵。
+# 新增公司只需在此文件添加条目，无需改代码。
+# ============================================================
+
+companies:
+  - name: 海螺水泥
+    stock_id: "600585"
+    industry: cement
+    board: main_sh
+    years: [2023, 2024, 2025]
+
+  - name: 中国石化
+    stock_id: "600028"
+    industry: chemical
+    board: main_sh
+    years: [2023, 2024]
+
+  - name: 招商银行
+    stock_id: "600036"
+    industry: banking
+    board: main_sh
+    years: [2023, 2024]
+
+  - name: 贵州茅台
+    stock_id: "600519"
+    industry: liquor
+    board: main_sh
+    years: [2023, 2024]
+
+  - name: 比亚迪
+    stock_id: "002594"
+    industry: auto
+    board: main_sz
+    years: [2023, 2024]
+
+  - name: 中芯国际
+    stock_id: "688981"
+    industry: semiconductor
+    board: star
+    years: [2023, 2024]
+
+  - name: 宁德时代
+    stock_id: "300750"
+    industry: battery
+    board: chinext
+    years: [2023, 2024]
+
+# ── 报表类型定义 ──
+
+statement_types:
+  - key: balance_sheet
+    title: 合并资产负债表
+    alt_titles:
+      - 合并及母公司资产负债表
+    required_items:
+      default: [货币资金, 应收账款, 存货, 固定资产, 短期借款, 应付账款]
+      banking: [现金及存放中央银行款项, 发放贷款和垫款, 吸收存款]
+
+  - key: income_statement
+    title: 合并利润表
+    alt_titles:
+      - 合并及母公司利润表
+    required_items:
+      default: [营业收入, 营业成本, 净利润, 销售费用, 管理费用]
+      banking: [利息收入, 利息支出, 手续费及佣金收入, 手续费及佣金支出]
+
+  - key: cash_flow
+    title: 合并现金流量表
+    alt_titles:
+      - 合并及母公司现金流量表
+    required_items:
+      default: [销售商品, 购买商品, 支付给职工]
+      banking: [客户存款和同业存放款项净增加额, 向中央银行借款净增加额]
+
+# ── 验证标准 ──
+
+verification:
+  # 全量逐行验证：提取结果与基准快照逐行逐列对比
+  # 首次运行自动生成基准快照，后续运行对比快照
+  min_cols: 4           # 财务报表最少列数
+  value_match_ratio: 1.0  # 数值匹配率要求（1.0=100%精确匹配）
+  row_match_ratio: 1.0    # 行匹配率要求（1.0=不允许丢行）
+
+# ── 其他表格测试（非三大报表） ──
+
+other_tables:
+  - key: key_financials
+    title: 主要财务指标
+    keywords: [主要财务指标]
+    match_all: false
+    min_cols: 3
+
+  - key: business_by_industry
+    title: 主营业务分行业
+    keywords: [主营业务分行业, 分行业]
+    match_all: false
+    min_cols: 3
+
+  - key: business_by_region
+    title: 主营业务分地区
+    keywords: [主营业务分地区, 分地区]
+    match_all: false
+    min_cols: 3
+
+  - key: business_by_product
+    title: 主营业务分产品
+    keywords: [主营业务分产品, 分品种, 分产品]
+    match_all: false
+    min_cols: 3
+
+  - key: expense_breakdown
+    title: 期间费用
+    keywords: [销售费用, 管理费用, 研发费用, 财务费用]
+    match_all: false
+    min_cols: 3
+
+  - key: rd_investment
+    title: 研发投入
+    keywords: [研发投入, 研发费用占]
+    match_all: false
+    min_cols: 3
+
+# ── 下载配置 ──
+
+download:
+  data_dir: data/test
+  report_type: ndbg       # 新浪公告类型：ndbg=年报
+  delay_seconds: 0.5      # 下载间隔（防限流）
+  timeout: 60             # 单个PDF下载超时（秒）

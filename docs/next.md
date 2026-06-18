@@ -9,55 +9,49 @@
 ## 当前状态
 
 - **阶段**: Phase 2 - 公司报告模块 → PDF资料提取改进
-- **已完成**: Step 0 (MinerU评估) + Step 1 (配置体系) + Step 1.5 (word坐标法)
-- **下一步**: Step 2 — TOC提取与章节定位
+- **已完成**: Step 0-1.8 (MinerU评估 + 配置体系 + word坐标法 + 全面测试)
+- **下一步**: 修复测试发现的残余问题，或继续 Step 2 (TOC提取与章节定位)
 
 ## 会话衔接要点
 
-### 上次会话做了什么
+### 本次会话做了什么
 
-1. **Step 1.5: word坐标法表格提取 — 验证与实施（完成）**
-   - 实现 `_extract_table_by_words(page)` 核心方法（10+个私有方法）
-   - 新增公共方法 `extract_tables_by_words(pages)`
-   - 增强 `extract_tables_smart()` — 所有策略执行后选最佳结果
-   - 重写 `extract_financial_statement()` — word法优先
-   - 配置体系：`pdf_extraction.yaml` word_coord 配置节 + table_footer 关键词
-   - PdfReportCollector 升级使用 `extract_tables_smart`
-   - 子代理审核通过，10项问题修复
+1. **创建PDF提取全面测试框架** (Step 1.8)
+   - `xueqiu_finance/config/test_companies.yaml` — 7家测试公司配置
+   - `scripts/pdf_extraction_test.py` — 全面测试脚本（基准快照逐行验证）
+   - 17份PDF下载完成（通过新浪财经API，优先中文版）
+   - 92个基准快照已生成
 
-2. **验证结果：三大报表4列完整**
-   | 年报 | 资产负债表 | 利润表 | 现金流量表 |
-   |------|-----------|--------|-----------|
-   | 2023 | ✅ 4列 | ✅ 4列 | ✅ 4列 |
-   | 2024 | ✅ 4列 | ✅ 4列 | ✅ 4列 |
-   | 2025 | ✅ 4列 | ✅ 4列 | ✅ 4列 |
+2. **测试公司矩阵与结果**
+   | 公司 | 代码 | 行业 | 三大报表 | 子表格 | 关键问题 |
+   |------|------|------|---------|--------|---------|
+   | 海螺水泥 | 600585 | 水泥 | ✅ 3年通过 | ✅ 全部成功 | 基准公司 |
+   | 中国石化 | 600028 | 化工 | ✅ 2年通过 | ✅ 大部分成功 | 部分缺项 |
+   | 贵州茅台 | 600519 | 白酒 | ⚠️ 利润表/现金流量表4列 | ✅ 全部成功 | 2023资产负债表仅2列 |
+   | 宁德时代 | 300750 | 动力电池 | ✅ 2年通过 | ✅ 全部成功 | 2个IndexError |
+   | 比亚迪 | 002594 | 新能源 | ⚠️ 仅2024年通过 | ❌ 3个ERROR | 2023年全部失败 |
+   | 招商银行 | 600036 | 银行 | ⚠️ 利润表通过 | ❌ 不适用 | 银行特殊格式 |
+   | 中芯国际 | 688981 | 半导体 | ❌ 全部失败 | ❌ 全部失败 | PDF编码异常 |
 
-### 方案对比（最终确认）
+3. **修复的bug**
+   - `extract_financial_statement()` 第286行 DataFrame真值歧义
+   - `_merge_cross_page_tables()` pd.concat列名重复InvalidIndexError
+   - `_align_for_concat()` 列名对齐问题
+   - `ensure_test_pdf()` 优先下载中文版（排除英文版）
+   - 子表格搜索 `start_ratio=0.3` → `start_ratio=0.0`
 
-| 方案 | 列数 | 数据正确 | 优缺点 |
-|------|------|---------|--------|
-| lines策略 | 2列 | ❌ 严重缺失 | 只识别有边框线区域 |
-| text策略 | 3列 | ⚠️ 部分合并 | 附注和数值混在一列 |
-| **word坐标法** | **4列** | **✅ 完整正确** | 不依赖边框，自动检测列边界 |
-| MinerU API | 4列 | ✅ 完整正确 | 依赖网络，有页数限制 |
+4. **发现的残余问题** (记录在TASK.md)
+   - 中芯国际PDF编码异常（需OCR/MinerU）
+   - 比亚迪2023提取失败
+   - IndexError在部分表格上
+   - 茅台2023资产负债表仅2列
+   - 招商银行InvalidIndexError残留
 
-### 下一步工作：Step 2 — TOC提取与章节定位
+### 下一步工作
 
-**核心任务**: 实现PDF目录(TOC)提取和章节定位能力
-
-**设计要点**:
-- `PDFTocExtractor`: 从PDF书签或文本中提取目录结构
-- `PdfSectionLocator`: 基于目录定位章节起止页面
-- YAML驱动的章节映射（年报/招股书不同章节结构）
-- 参考 `mdna_extractor.py` 的双策略章节定位（严格/宽松）
-
-**现有代码审计发现**:
-- 现有 `pdf_extractor.py` 无章节定位能力（只有关键词搜索页面）
-- `mdna_extractor.py` 有成熟的章节定位模式可参考
-  - 双策略章节定位（严格/宽松）
-  - 5级子节识别（L1-L3 + 展望 + 风险）
-  - YAML驱动的行业配置
-  - TOC检测和跳过
+1. **修复残余问题** — IndexError、茅台资产负债表2列、招商银行InvalidIndexError
+2. **继续 Step 2** — TOC提取与章节定位（待问题修复后）
+3. **或 Step 4** — MinerU API集成（解决中芯国际等编码异常PDF）
 
 ### 计划的Step
 
@@ -66,6 +60,7 @@
 | 0 | 实验MinerU API效果 | ✅ 完成 | [评估报告](../docs/mineru_evaluation.md) |
 | 1 | 配置体系设计与实现 | ✅ 完成 | pdf_extraction.yaml + PDFExtractionConfig |
 | 1.5 | word坐标法验证与实施 | ✅ 完成 | extract_tables_by_words() + 三年报验证 |
+| 1.8 | PDF提取全面测试+bug修复 | ✅ 完成 | 7家17份PDF × 10项测试 + 5个bug修复 |
 | 2 | TOC提取与章节定位 | ⬜ 待开始 | PDFTocExtractor + PdfSectionLocator |
 | 3 | 表格类型分类体系 | ⬜ 待开始 | TableClassifier + 置信度评估 |
 | 4 | MinerU API集成 | ⬜ 待开始 | MinerUClient + 双引擎策略 |
@@ -82,13 +77,13 @@
 
 | 文件 | 作用 |
 |------|------|
-| `collectors/reports/pdf_extractor.py` | 核心PDF提取引擎（已含word坐标法） |
-| `collectors/reports/mdna_extractor.py` | HTML MD&A提取器（成熟，参考模式） |
-| `collectors/reports/pdf_collector.py` | PDF ReportCollector适配器 |
+| `scripts/pdf_extraction_test.py` | 全面测试脚本（多公司多年度基准快照验证） |
+| `xueqiu_finance/config/test_companies.yaml` | 测试公司配置（7家公司+报表定义+表格关键词） |
+| `data/test/` | 测试PDF目录（17份年报） |
+| `data/test_snapshots/` | 基准快照目录（92个JSON文件） |
+| `data/test_results/` | 测试结果目录 |
+| `collectors/reports/pdf_extractor.py` | 核心PDF提取引擎（已修复3个bug） |
 | `xueqiu_finance/config/pdf_extraction.yaml` | PDF提取配置 |
-| `xueqiu_finance/config/pdf_config.py` | 配置加载器 |
-| `docs/mineru_evaluation.md` | MinerU评估报告 |
-| `scripts/verify_word_coords_integration.py` | word坐标法验证脚本 |
 
 ## 参考文档
 
@@ -97,7 +92,6 @@
 | [TASK.md](../TASK.md) | 当前任务清单 | **每次会话首先阅读** |
 | [AGENTS.md](AGENTS.md) | 子代理工作规范 | **使用子代理前必读** |
 | [HISTORY.md](../HISTORY.md) | 开发历史 | 需要上下文时 |
-| [ANNUAL_REPORT_STRUCTURE.md](ANNUAL_REPORT_STRUCTURE.md) | 年报结构文档 | 设计章节定位时 |
 
 ## 工作规范
 

@@ -1,7 +1,7 @@
 # 任务清单
 
 > 当前阶段: Phase 2 - 公司报告模块 → PDF资料提取改进
-> 日期: 2026-06-17
+> 日期: 2026-06-18
 > 负责人: Claude
 >
 > **历史记录编号规则**: `YYYYMMDD-NN`，参见 [DOCS_GUIDE.md](DOCS_GUIDE.md#historymd)
@@ -15,6 +15,28 @@
 ---
 
 ## 待开始 ⬜
+
+### 问题: 中芯国际(688981) PDF编码异常
+- **描述**: pdfplumber无法正确解码中芯国际年报PDF的中文文字，全部乱码
+- **优先级**: P2
+- **解决方案**: 需要OCR(MinerU)处理，或等待Step 4(MinerU集成)
+
+### 问题: 比亚迪(002594) 2023年报提取失败
+- **描述**: 关键词搜索能找到页面但提取返回空，2024年正常
+- **优先级**: P2
+
+### 问题: IndexError: single positional indexer is out-of-bounds
+- **描述**: 比亚迪2024和宁德时代2024的某些表格提取后报错
+- **优先级**: P2
+- **位置**: 可能是pdf_extractor.py中某个iloc调用对空DataFrame操作
+
+### 问题: 茅台2023资产负债表仅2列
+- **描述**: 利润表和现金流量表4列正常，但资产负债表只提取了2列
+- **优先级**: P2
+
+### 问题: 招商银行2023资产负债表InvalidIndexError
+- **描述**: pd.concat列名重复问题，部分场景仍有残留
+- **优先级**: P2
 
 ### 任务 2.8: 改进跨页表格合并
 - **描述**: 增强 pdf_extractor.py 的合并逻辑
@@ -31,6 +53,28 @@
 ---
 
 ## 已完成 ✅
+
+### Step 1.8: PDF提取多公司多年度全面测试 + bug修复
+- **描述**: 创建全面测试框架，对7家公司17份PDF进行多维度提取测试，发现并修复多个bug
+- **优先级**: P0（验证提取引擎鲁棒性）
+- **完成时间**: 2026-06-18
+- **产出**:
+  - `xueqiu_finance/config/test_companies.yaml`: 7家测试公司配置（YAML驱动）
+  - `scripts/pdf_extraction_test.py`: 全面测试脚本（基准快照逐行验证）
+  - 测试覆盖：7家公司17份PDF × 10项测试 ≈ 170个测试用例
+  - 修复 `extract_financial_statement()` DataFrame真值歧义bug
+  - 修复 `_merge_cross_page_tables()` pd.concat列名重复导致InvalidIndexError
+  - 修复 `_align_for_concat()` 列名对齐问题
+  - 修复 `ensure_test_pdf()` 优先下载中文版（排除英文版）
+  - 修复子表格搜索 `start_ratio=0.3` 跳过早前页面的问题
+- **验收标准**:
+  - ✅ 7家公司17份PDF测试运行完成
+  - ✅ 海螺水泥/中国石化/茅台/宁德时代：三大报表+子表格提取成功
+  - ✅ 4个现有pytest测试回归通过
+  - ✅ 92个基准快照已生成
+  - ⚠️ 中芯国际：PDF编码异常，需OCR/MinerU
+  - ⚠️ 比亚迪2023：提取失败，待调查
+  - ⚠️ 招商银行：银行业特殊格式部分不兼容
 
 ### Step 1.5: word坐标法表格提取 — 验证与实施
 - **描述**: 基于 pdfplumber extract_words() 的坐标信息提取无边框表格，解决财务报表缺列问题

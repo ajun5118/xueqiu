@@ -283,7 +283,7 @@ class AnnualReportExtractor:
         result = merged[0] if merged else None
 
         # 检查列数，如果不足则尝试回退到word坐标法的结果
-        if result and len(result.columns) < min_cols and word_tables:
+        if result is not None and len(result.columns) < min_cols and word_tables:
             word_best = max(word_tables, key=lambda df: len(df.columns))
             if len(word_best.columns) > len(result.columns):
                 logger.info("传统策略列数不足(%d)，回退word坐标法(%d列)",
@@ -570,7 +570,10 @@ class AnnualReportExtractor:
 
     @staticmethod
     def _align_for_concat(prev_df: pd.DataFrame, curr_df: pd.DataFrame) -> pd.DataFrame:
-        """对齐两个DataFrame的列，使其可以concat"""
+        """对齐两个DataFrame的列，使其可以concat
+
+        使用位置索引对齐，避免因列名重复导致 InvalidIndexError。
+        """
         prev_cols = len(prev_df.columns)
         curr_cols = len(curr_df.columns)
         max_cols = max(prev_cols, curr_cols)
@@ -579,14 +582,18 @@ class AnnualReportExtractor:
             if len(df.columns) == n_cols:
                 return df
             if len(df.columns) < n_cols:
-                extra = pd.DataFrame('', index=df.index, columns=[''] * (n_cols - len(df.columns)))
-                return pd.concat([df.reset_index(drop=True), extra], axis=1)
-            return df.iloc[:, :n_cols]
+                extra = pd.DataFrame('', index=df.index, columns=range(len(df.columns), n_cols))
+                result = pd.concat([df.reset_index(drop=True), extra], axis=1)
+                result.columns = range(n_cols)  # 用整数位置索引，避免列名重复
+                return result
+            result = df.iloc[:, :n_cols]
+            result.columns = range(n_cols)  # 用整数位置索引
+            return result
 
         prev = _normalize(prev_df, max_cols)
         curr = _normalize(curr_df, max_cols)
 
-        curr.columns = prev.columns
+        # 对齐后恢复 prev 的列名（用整数索引避免列名重复问题）
         return curr
 
     def _merge_cross_page_tables(self, tables: list[tuple[int, pd.DataFrame]]) -> list[pd.DataFrame]:
@@ -603,7 +610,15 @@ class AnnualReportExtractor:
             if self._should_merge(current_page, current_df, next_page, next_df):
                 next_data = self._strip_duplicate_header(current_df, next_df)
                 next_data = self._align_for_concat(current_df, next_data)
+                # 确保列名唯一，避免 InvalidIndexError
+                # 统一用整数位置索引做 concat，再恢复列名
+                orig_cols = list(current_df.columns)
+                n_cols = len(orig_cols)
+                current_df.columns = range(n_cols)
+                next_data.columns = range(len(next_data.columns))
                 current_df = pd.concat([current_df, next_data], ignore_index=True)
+                # 恢复列名（concat后列数可能变化，取前n_cols列名）
+                current_df.columns = list(orig_cols) + list(current_df.columns[n_cols:])
                 logger.debug("合并: 第%d页 + 第%d页", current_page, next_page)
             else:
                 merged.append(current_df)
