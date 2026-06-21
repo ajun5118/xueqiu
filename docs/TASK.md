@@ -1,7 +1,7 @@
 # 任务清单
 
 > 当前阶段: Phase 2 - 公司报告模块 → PDF资料提取改进
-> 日期: 2026-06-20
+> 日期: 2026-06-21
 > 负责人: Claude
 >
 > **历史记录编号规则**: `YYYYMMDD-NN`，参见 [DOCS_GUIDE.md](DOCS_GUIDE.md#historymd)
