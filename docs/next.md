@@ -9,81 +9,78 @@
 ## 当前状态
 
 - **阶段**: Phase 2 - 公司报告模块 → PDF资料提取改进
-- **已完成**: Step 0-1.8 (MinerU评估 + 配置体系 + word坐标法 + 全面测试)
-- **下一步**: 修复测试发现的残余问题，或继续 Step 2 (TOC提取与章节定位)
+- **已完成**: Step 0-1.8 + 20260619的6个bug修复 + 20260620的7个bug修复（续行合并+括号修饰语+跨页对齐）
+- **下一步**: 修复列名第2列空字符串(P2) 或 三合一验证脚本(P1)，参见TASK.md
 
 ## 会话衔接要点
 
 ### 本次会话做了什么
 
-1. **创建PDF提取全面测试框架** (Step 1.8)
-   - `xueqiu_finance/config/test_companies.yaml` — 7家测试公司配置
-   - `scripts/pdf_extraction_test.py` — 全面测试脚本（基准快照逐行验证）
-   - 17份PDF下载完成（通过新浪财经API，优先中文版）
-   - 92个基准快照已生成
+1. **系统性修复pdf_extractor.py的7个核心bug**（2026-06-20）:
+   - `_has_numeric_data` 误判：脚注中页码数字被匹配为数值数据 → 只匹配金额格式
+   - "资产总计"行恢复：修复后数据完全正确
+   - 分类标签不再串接：新增 `_is_category_label` 检测
+   - 项目名不再串接：新增 `_is_bracket_modifier`/`_is_bracket_continuation` 检测
+   - 括号修饰语正确合并：重写 `_merge_bracket_modifiers`，数值不混入第1列
+   - 跨页列对齐：多页统一列边界，股东权益数据不再错位
+   - 数字清理提前：行数据阶段就调用 `_clean_cell`
+   - 列名清理：`_clean_financial_columns` 清理污染文本，合并跨行日期
+   - 表头检测改进：`_detect_word_header_end` 跳过报表标题行
+   - 签名行过滤：中文姓名行在续行合并时被跳过
 
-2. **测试公司矩阵与结果**
-   | 公司 | 代码 | 行业 | 三大报表 | 子表格 | 关键问题 |
-   |------|------|------|---------|--------|---------|
-   | 海螺水泥 | 600585 | 水泥 | ✅ 3年通过 | ✅ 全部成功 | 基准公司 |
-   | 中国石化 | 600028 | 化工 | ✅ 2年通过 | ✅ 大部分成功 | 部分缺项 |
-   | 贵州茅台 | 600519 | 白酒 | ⚠️ 利润表/现金流量表4列 | ✅ 全部成功 | 2023资产负债表仅2列 |
-   | 宁德时代 | 300750 | 动力电池 | ✅ 2年通过 | ✅ 全部成功 | 2个IndexError |
-   | 比亚迪 | 002594 | 新能源 | ⚠️ 仅2024年通过 | ❌ 3个ERROR | 2023年全部失败 |
-   | 招商银行 | 600036 | 银行 | ⚠️ 利润表通过 | ❌ 不适用 | 银行特殊格式 |
-   | 中芯国际 | 688981 | 半导体 | ❌ 全部失败 | ❌ 全部失败 | PDF编码异常 |
+2. **数据验证**（海螺水泥2024）:
+   - 资产总计 = 负债 + 权益 = 254,635,243,900 ✅（平衡）
+   - 三大报表全部提取成功
+   - pytest 4 passed ✅
 
-3. **修复的bug**
-   - `extract_financial_statement()` 第286行 DataFrame真值歧义
-   - `_merge_cross_page_tables()` pd.concat列名重复InvalidIndexError
-   - `_align_for_concat()` 列名对齐问题
-   - `ensure_test_pdf()` 优先下载中文版（排除英文版）
-   - 子表格搜索 `start_ratio=0.3` → `start_ratio=0.0`
+### 未解决的小问题（P2优先级）
 
-4. **发现的残余问题** (记录在TASK.md)
-   - 中芯国际PDF编码异常（需OCR/MinerU）
-   - 比亚迪2023提取失败
-   - IndexError在部分表格上
-   - 茅台2023资产负债表仅2列
-   - 招商银行InvalidIndexError残留
+1. **列名第2列空字符串** — `['项目', '', '2024年', '2023年']`，第2列应为"附注"
+   - 根因：`_merge_word_header` 合并多行表头时报表标题行混入列2
+2. **续行文本残留** — "的投资收益"、"并前净利润"等短文本独立一行无数值
+   - 可通过改进续行合并逻辑（短文本≤4字仍可合并）修复
 
 ### 下一步工作
 
-1. **修复残余问题** — IndexError、茅台资产负债表2列、招商银行InvalidIndexError
-2. **继续 Step 2** — TOC提取与章节定位（待问题修复后）
-3. **或 Step 4** — MinerU API集成（解决中芯国际等编码异常PDF）
+1. **修复列名第2列空字符串** (P2) — 改进 `_detect_word_header_end` 更精确跳过标题行
+2. **三合一验证脚本** (P1) — 标准科目校验 + MinerU对照 + PDF截图
+3. **多公司测试** — 验证修复在其他公司年报上的效果
 
-### 计划的Step
+### 关键代码位置
 
-| Step | 名称 | 状态 | 关键产出 |
-|------|------|------|----------|
-| 0 | 实验MinerU API效果 | ✅ 完成 | [评估报告](../docs/mineru_evaluation.md) |
-| 1 | 配置体系设计与实现 | ✅ 完成 | pdf_extraction.yaml + PDFExtractionConfig |
-| 1.5 | word坐标法验证与实施 | ✅ 完成 | extract_tables_by_words() + 三年报验证 |
-| 1.8 | PDF提取全面测试+bug修复 | ✅ 完成 | 7家17份PDF × 10项测试 + 5个bug修复 |
-| 2 | TOC提取与章节定位 | ⬜ 待开始 | PDFTocExtractor + PdfSectionLocator |
-| 3 | 表格类型分类体系 | ⬜ 待开始 | TableClassifier + 置信度评估 |
-| 4 | MinerU API集成 | ⬜ 待开始 | MinerUClient + 双引擎策略 |
-| 5 | 招股说明书提取 | ⬜ 待开始 | ProspectusExtractor + ProspectusCollector |
+| 文件 | 行号 | 作用 |
+|------|------|------|
+| `pdf_extractor.py:1579` | `_has_numeric_data()` | 数值数据判断（改为只匹配金额格式） |
+| `pdf_extractor.py:1615` | `_is_independent_item()` | 独立项目名判断（新增合计/总计保护） |
+| `pdf_extractor.py:1643` | `_is_category_label()` | 分类标签判断（新增） |
+| `pdf_extractor.py:1655` | `_is_bracket_modifier()` | 括号修饰语判断（新增） |
+| `pdf_extractor.py:1665` | `_is_bracket_continuation()` | 未闭合括号判断（新增） |
+| `pdf_extractor.py:1674` | `_is_footer_text()` | 脚注/签名行判断（增强） |
+| `pdf_extractor.py:1695` | `_merge_continuation_rows()` | 续行合并（重写核心逻辑） |
+| `pdf_extractor.py:1427` | `_merge_bracket_modifiers()` | 括号修饰语合并（重写） |
+| `pdf_extractor.py:1105` | `extract_tables_by_words()` | 多页统一列边界（新增） |
+| `pdf_extractor.py:1148` | `_detect_page_col_thresholds()` | 单页列边界检测（新增） |
+| `pdf_extractor.py:1967` | `_clean_financial_columns()` | 列名清理（新增） |
+| `pdf_extractor.py:1907` | `_detect_word_header_end()` | 表头检测（改进） |
 
 ### 核心策略
 
-1. **配置驱动** — 所有关键词、章节映射、表格类型规则外置到YAML
-2. **先定位再提取** — TOC→章节→页面→表格，层层缩小范围
+1. **配置驱动** — 所有关键词、阈值外置到YAML
+2. **先定位再提取** — TOC→章节→页面→表格
 3. **分层策略** — word坐标法(本地主引擎) → MinerU(云端增强) → 低置信度标注
-4. **先易后难** — 先做配置和基础设施，再做复杂功能
+4. **三合一验证** — 标准科目校验 + MinerU对照 + PDF截图
 
 ## 关键文件
 
 | 文件 | 作用 |
 |------|------|
-| `scripts/pdf_extraction_test.py` | 全面测试脚本（多公司多年度基准快照验证） |
-| `xueqiu_finance/config/test_companies.yaml` | 测试公司配置（7家公司+报表定义+表格关键词） |
-| `data/test/` | 测试PDF目录（17份年报） |
-| `data/test_snapshots/` | 基准快照目录（92个JSON文件） |
-| `data/test_results/` | 测试结果目录 |
-| `collectors/reports/pdf_extractor.py` | 核心PDF提取引擎（已修复3个bug） |
+| `xueqiu_finance/collectors/reports/pdf_extractor.py` | 核心PDF提取引擎（本次修改7处+3新方法） |
 | `xueqiu_finance/config/pdf_extraction.yaml` | PDF提取配置 |
+| `xueqiu_finance/config/pdf_config.py` | 配置加载器 |
+| `scripts/pdf_compare_test.py` | 本地vs MinerU对比脚本 |
+| `scripts/pdf_extraction_test.py` | 全面测试脚本 |
+| `data/screenshots/` | PDF截图 |
+| `data/test/` | 测试PDF目录 |
 
 ## 参考文档
 
@@ -92,9 +89,3 @@
 | [TASK.md](../TASK.md) | 当前任务清单 | **每次会话首先阅读** |
 | [AGENTS.md](AGENTS.md) | 子代理工作规范 | **使用子代理前必读** |
 | [HISTORY.md](../HISTORY.md) | 开发历史 | 需要上下文时 |
-
-## 工作规范
-
-### 子代理使用规范
-
-**所有编码任务均使用子代理独立审核**（本次会话确认的规范）。
