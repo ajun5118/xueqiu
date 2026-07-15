@@ -29,12 +29,46 @@ from reportlab.platypus import (
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
-# ── 字体注册（Windows 宋体/黑体）─────────────────────────────────────
-FONT_DIR = "C:/Windows/Fonts"
-FONT_NAME = "SimSun"
-FONT_BOLD = "SimHei"
-pdfmetrics.registerFont(TTFont(FONT_NAME, os.path.join(FONT_DIR, "simsun.ttc")))
-pdfmetrics.registerFont(TTFont(FONT_BOLD, os.path.join(FONT_DIR, "simhei.ttf")))
+# ── 字体注册 ─────────────────────────────────────────────────────────
+def _register_fonts():
+    """注册中文字体，按平台自动选择路径"""
+    if sys.platform == "win32":
+        font_dir = "C:/Windows/Fonts"
+        fonts = [
+            ("SimSun", "simsun.ttc"),
+            ("SimHei", "simhei.ttf"),
+        ]
+    elif sys.platform == "darwin":
+        font_dir = "/System/Library/Fonts"
+        fonts = [  # macOS 内置中文通常不够全，尝试几个常用路径
+            ("STSong", "STSong.ttf"),
+            ("STHeiti", "STHeiti Light.ttc"),
+        ]
+    else:
+        font_dir = "/usr/share/fonts/truetype"
+        fonts = [
+            ("NotoSerifCJKsc", "NotoSerifCJKsc-Regular.otf"),
+            ("NotoSansCJKsc", "NotoSansCJKsc-Regular.otf"),
+        ]
+
+    registered = []
+    for name, file in fonts:
+        path = os.path.join(font_dir, file)
+        if os.path.exists(path):
+            try:
+                pdfmetrics.registerFont(TTFont(name, path))
+                registered.append(name)
+            except Exception as e:
+                print(f"⚠️ 字体 {file} 注册失败: {e}", file=sys.stderr)
+
+    if not registered:
+        print("❌ 未找到任何中文字体。请安装 SimSun/SimHei(Windows) 或 Noto CJK(Linux)。",
+              file=sys.stderr)
+        sys.exit(1)
+
+    return registered[0], registered[-1] if len(registered) > 1 else registered[0]
+
+FONT_NAME, FONT_BOLD = _register_fonts()
 
 # ── 颜色 ────────────────────────────────────────────────────────────
 C_PRIMARY = HexColor("#1a56db")

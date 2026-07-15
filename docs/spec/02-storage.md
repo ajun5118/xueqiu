@@ -97,7 +97,8 @@ class StorageManager:
     def __init__(self, base_dir: str = None): ...
     # 三层存储实例
     raw: FileStore
-    processed: FileStore
+    intermediate: FileStore         # 中间数据层
+    processed: FileStore            # 已废弃，等同 intermediate（兼容别名）
     reports: FileStore
 
     # 路径生成

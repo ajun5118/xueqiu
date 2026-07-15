@@ -200,25 +200,25 @@ def _split_from_dict(data: dict) -> Dict[str, str]:
                     tables_text += f'| {rows_text}\n'
         combined = (text_part + tables_text).strip()
         if combined:
-            sections[canonical] = combined
+            if canonical in sections:
+                sections[canonical] += '\n\n' + combined
+            else:
+                sections[canonical] = combined
     return sections
 
 
 def _split_from_markdown(text: str) -> Dict[str, str]:
-    """从 MinerU Markdown 按 ##/### 标题拆分"""
+    """从 MinerU Markdown 按 ## ~ ###### 标题拆分"""
     sections = {}
     current_section = '概述'
     current_text = []
     for line in text.split('\n'):
-        heading_match = re.match(r'^(#{2,3})\s+(.+)$', line.strip())
+        heading_match = re.match(r'^(#{2,6})\s+(.+)$', line.strip())
         if heading_match:
             prev = '\n'.join(current_text).strip()
             if prev:
                 canonical = normalize_section_title(current_section)
-                if canonical in sections:
-                    sections[canonical] += '\n\n' + prev
-                else:
-                    sections[canonical] = prev
+                merger(sections, canonical, prev)
             current_section = heading_match.group(2).strip()
             current_text = []
             continue
@@ -226,11 +226,16 @@ def _split_from_markdown(text: str) -> Dict[str, str]:
     remaining = '\n'.join(current_text).strip()
     if remaining:
         canonical = normalize_section_title(current_section)
-        if canonical in sections:
-            sections[canonical] += '\n\n' + remaining
-        else:
-            sections[canonical] = remaining
+        merger(sections, canonical, remaining)
     return sections
+
+
+def merger(d: Dict[str, str], key: str, value: str) -> None:
+    """合并文本到字典中，同键时追加而非覆盖"""
+    if key in d:
+        d[key] += '\n\n' + value
+    else:
+        d[key] = value
 
 
 def merge_across_years(

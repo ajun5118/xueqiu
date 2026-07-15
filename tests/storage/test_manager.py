@@ -95,7 +95,7 @@ class TestInit:
 
     def test_layer_dirs_created(self, tmp_base, manager):
         """各层级目录已创建"""
-        for layer in ("raw", "processed", "reports"):
+        for layer in ("raw", "intermediate", "reports"):
             layer_dir = tmp_base / layer
             assert layer_dir.exists()
 
@@ -127,11 +127,11 @@ class TestGetCompanyPath:
     def test_different_layers(self, manager, tmp_base):
         """不同层级路径不同"""
         raw = manager.get_company_path("600585", "raw")
-        processed = manager.get_company_path("600585", "processed")
+        intermediate = manager.get_company_path("600585", "intermediate")
         reports = manager.get_company_path("600585", "reports")
-        assert raw != processed != reports
+        assert raw != intermediate != reports
         assert "raw" in str(raw)
-        assert "processed" in str(processed)
+        assert "intermediate" in str(intermediate)
         assert "reports" in str(reports)
 
     def test_idempotent(self, manager):
@@ -314,10 +314,10 @@ class TestGetStoreAndLayerPath:
         store = manager.get_store("raw")
         assert store is manager.raw
 
-    def test_get_store_processed(self, manager):
-        """获取 processed 层 FileStore"""
-        store = manager.get_store("processed")
-        assert store is manager.processed
+    def test_get_store_intermediate(self, manager):
+        """获取 intermediate 层 FileStore"""
+        store = manager.get_store("intermediate")
+        assert store is manager.intermediate
 
     def test_get_store_reports(self, manager):
         """获取 reports 层 FileStore"""
@@ -378,7 +378,7 @@ class TestListEntities:
         """不同层级独立"""
         manager.get_company_path("600585", "raw")
         assert manager.list_companies("raw") == ["600585"]
-        assert manager.list_companies("processed") == []
+        assert manager.list_companies("intermediate") == []
 
     def test_list_industries_empty(self, manager):
         """空目录返回空列表"""
@@ -424,7 +424,7 @@ class TestInfoAndRepr:
     def test_get_info_layers(self, manager):
         """layers 列表正确"""
         info = manager.get_info()
-        assert info["layers"] == ["raw", "processed", "reports"]
+        assert info["layers"] == ["raw", "intermediate", "reports"]
 
     def test_repr(self, manager, tmp_base):
         """__repr__ 格式正确"""

@@ -1,28 +1,18 @@
 """存储管理器
 
-统一管理三层存储（raw/processed/reports）的协调器，提供路径生成、
+统一管理三层存储（raw/intermediate/reports）的协调器，提供路径生成、
 目录自动创建、存储实例获取等能力。各采集器和处理模块通过
 StorageManager 获取对应的存储路径和 FileStore 实例。
 
 三层存储结构::
 
     base_dir/
-    ├── raw/                    # 原始数据
-    │   ├── companies/
-    │   │   └── {symbol}/
-    │   │       ├── xueqiu/
-    │   │       ├── eastmoney/
-    │   │       └── reports/
-    │   │           ├── pdf/
-    │   │           └── html/
-    │   └── industries/
-    │       └── {industry}/
-    ├── processed/               # 中间数据
-    │   ├── companies/
-    │   └── industries/
-    └── reports/                 # 报告数据
-        ├── companies/
-        └── industries/
+    ├── raw/                    # 原始数据（API返回、PDF原文、HTML缓存）
+    ├── intermediate/           # 中间数据（清洗后结构化数据、MD&A提取结果）
+    └── reports/                # 报告数据（生成的最终分析报告）
+
+旧名称 "processed" 已被 "intermediate" 替代。传入 "processed" 作为 layer
+参数会被自动映射到 intermediate（通过 _validate_layer 兼容转换）。
 
 Example:
     >>> from xueqiu_finance.storage import StorageManager
@@ -52,12 +42,13 @@ REPORT_SUBDIRS = ("pdf", "html")
 class StorageManager:
     """存储管理器
 
-    统一管理三层存储（raw/processed/reports），提供路径生成、
+    统一管理三层存储（raw/intermediate/reports），提供路径生成、
     目录自动创建以及各层 FileStore 实例的访问。
 
     Attributes:
         raw: 原始数据层的 FileStore 实例
-        processed: 中间数据层的 FileStore 实例
+        intermediate: 中间数据层的 FileStore 实例
+        processed: （已废弃，请使用 intermediate）兼容属性别名
         reports: 报告数据层的 FileStore 实例
 
     Args:
@@ -155,20 +146,29 @@ class StorageManager:
     # 路径生成方法
     # ------------------------------------------------------------------
 
-    def _validate_layer(self, layer: str) -> None:
-        """校验存储层级名称
+    def _validate_layer(self, layer: str) -> str:
+        """校验并归一化存储层级名称
+
+        兼容旧名称：自动将 "processed" 映射到 "intermediate"。
 
         Args:
             layer: 存储层级名称
 
+        Returns:
+            归一化后的层级名称
+
         Raises:
             ValueError: layer 不在支持列表中
         """
+        # 兼容映射：processed → intermediate
+        if layer == "processed":
+            layer = "intermediate"
         if layer not in VALID_LAYERS:
             raise ValueError(
                 f"不支持的存储层级: {layer}. "
                 f"支持的层级: {list(VALID_LAYERS)}"
             )
+        return layer
 
     def _validate_entity(self, entity: str) -> None:
         """校验实体类型名称
@@ -195,7 +195,7 @@ class StorageManager:
 
         Args:
             symbol: 股票代码，如 ``"600585"``
-            layer: 存储层级，可选 ``"raw"`` / ``"processed"`` / ``"reports"``
+            layer: 存储层级，可选 ``"raw"`` / ``"intermediate"`` / ``"reports"``（兼容旧名 ``"processed"``）
             create: 是否自动创建目录，默认 True
 
         Returns:
@@ -212,7 +212,7 @@ class StorageManager:
         """
         if not symbol or not isinstance(symbol, str):
             raise ValueError("symbol 必须为非空字符串")
-        self._validate_layer(layer)
+        layer = self._validate_layer(layer)
 
         path = self._base_dir / layer / "companies" / symbol
         if create:
@@ -234,7 +234,7 @@ class StorageManager:
 
         Args:
             industry: 行业标识，如 ``"水泥"`` 或行业代码
-            layer: 存储层级，可选 ``"raw"`` / ``"processed"`` / ``"reports"``
+            layer: 存储层级，可选 ``"raw"`` / ``"intermediate"`` / ``"reports"``（兼容旧名 ``"processed"``）
             create: 是否自动创建目录，默认 True
 
         Returns:
@@ -251,7 +251,7 @@ class StorageManager:
         """
         if not industry or not isinstance(industry, str):
             raise ValueError("industry 必须为非空字符串")
-        self._validate_layer(layer)
+        layer = self._validate_layer(layer)
 
         path = self._base_dir / layer / "industries" / industry
         if create:
@@ -346,7 +346,7 @@ class StorageManager:
         """
         if not source or not isinstance(source, str):
             raise ValueError("source 必须为非空字符串")
-        self._validate_layer(layer)
+        layer = self._validate_layer(layer)
 
         company_path = self.get_company_path(symbol, layer, create=False)
         source_path = company_path / source
@@ -367,7 +367,7 @@ class StorageManager:
         """获取指定层级的 FileStore 实例
 
         Args:
-            layer: 存储层级，可选 ``"raw"`` / ``"processed"`` / ``"reports"``
+            layer: 存储层级，可选 ``"raw"`` / ``"intermediate"`` / ``"reports"``（兼容旧名 ``"processed"``）
 
         Returns:
             对应层级的 FileStore 实例
@@ -375,7 +375,7 @@ class StorageManager:
         Raises:
             ValueError: layer 不在支持列表中
         """
-        self._validate_layer(layer)
+        layer = self._validate_layer(layer)
         return self._stores[layer]
 
     def get_layer_path(self, layer: str) -> Path:
@@ -390,7 +390,7 @@ class StorageManager:
         Raises:
             ValueError: layer 不在支持列表中
         """
-        self._validate_layer(layer)
+        layer = self._validate_layer(layer)
         return self._base_dir / layer
 
     def list_companies(self, layer: str = "raw") -> List[str]:
@@ -405,7 +405,7 @@ class StorageManager:
         Raises:
             ValueError: layer 不在支持列表中
         """
-        self._validate_layer(layer)
+        layer = self._validate_layer(layer)
         companies_dir = self._base_dir / layer / "companies"
         if not companies_dir.exists():
             return []
@@ -425,7 +425,7 @@ class StorageManager:
         Raises:
             ValueError: layer 不在支持列表中
         """
-        self._validate_layer(layer)
+        layer = self._validate_layer(layer)
         industries_dir = self._base_dir / layer / "industries"
         if not industries_dir.exists():
             return []
