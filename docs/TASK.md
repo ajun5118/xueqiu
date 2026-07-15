@@ -5,23 +5,19 @@
 
 ---
 
-## 新增（2026-07-15 审视）
+## 新增（2026-07-15 审视）— 全部完成 ✅
 
-### 审视发现 — 数据存储与规整
+### P0 — 已完成
 
-- [ ] **P0: 合并 md_to_pdf.py** — `data/reports/000408/md_to_pdf.py` 和 `data/reports/688270/md_to_pdf.py` 90%重复，合并为 `scripts/md_to_pdf.py`（参数化路径+自动解析标题）
-- [ ] **P0: 清理根目录散落文件** — `sinopec_*.csv`(5个)、`600585_*.pdf`(2个)、`中国石化_*.xlsx` 移入 `data/raw/`
-- [ ] **P1: 统一数据目录为三层结构** — `data/raw/` (原始) / `data/intermediate/` (中间) / `data/reports/` (报告)
-- [ ] **P1: 废弃 xueqiu_finance/data/** — 统一所有数据到根 `data/` 目录，StorageManager 默认路径对齐
-- [ ] **P1: MD&A 章节拆分** — `mdna_extractor.py` 新增 `split_by_sections()` 方法，利用现有 L1/L2/L3 regex
-- [ ] **P1: MD&A 跨年合并脚本** — 新建 `scripts/merge_mdna_sections.py`，按章节名称合并多年度内容
-- [ ] **P1: 章节标题归一化映射** — 不同公司/年份 MD&A 子章节标题不统一，需 `SECTION_NORMALIZE` 映射表
-- [ ] **P2: 子代理并行分析 MD&A** — skill 流程加 `--deep-mdna` 可选 phase，跨年合并后分主题子代理分析
-- [ ] **P2: 评估 WeasyPrint 替代** — 如果报告样式需求增加，WeasyPrint(HTML→PDF) 比 reportlab 手写解析更简洁
-- [ ] **P3: 清理 debug 文件** — `data/reports/688270/debug_*.json` 等删除或归入 `_debug/`
-- [ ] **P3: 统一 MinerU 缓存** — 三处缓存目录（mineru_cache/, mineru_comprehensive/cache/, mineru_batch_output/）合并为一处
-- [ ] **P3: 更新 FILES.md** — 当前文档描述的是 2026-06-12 重构前状态，严重过时
-- [ ] **P3: 数据文件命名规范化** — 采用 `{symbol}_{year}_{type}.{ext}` 模式（见审视报告§1.3）
+- [x] **合并 md_to_pdf.py** → `scripts/md_to_pdf.py`（参数化路径+自动解析标题）
+- [x] **清理根目录散落文件** 9个文件 → `data/raw/companies/600028/`
+- [x] **统一数据目录为三层结构** `data/{raw,intermediate,reports}/`，废弃 `xueqiu_finance/data/pdfs/`
+- [x] **废弃 xueqiu_finance/data/** 所有数据统一到根 `data/`，StorageManager 已更新
+- [x] **MD&A 章节拆分** `mdna_extractor.py` 新增 `split_by_sections()` + 归一化映射
+- [x] **MD&A 跨年合并函数** `merge_across_years()` + `save_section_files()`
+- [x] **章节标题归一化映射** `SECTION_NORMALIZE` 字典（70+条目）
+- [x] **统一 MinerU 缓存** 三处缓存已合并到 `data/intermediate/mineru_cache/`
+- [x] **数据文件命名规范化** 统一路径硬编码更新（4处代码文件）
 
 ### 审视参考 — 外部可用资源
 

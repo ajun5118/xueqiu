@@ -18,12 +18,17 @@
 - 每个<p>标签可能只包含几个字（数字、短语）
 - 表格在 <div class="table-wrap"><table> 中
 - 网页编码为 gb2312
+
+章节拆分功能：
+- split_by_sections(): 将 MD&A 文本按子章节拆分为独立文件
+- merge_across_years(): 将同章节名的多年内容合并
+- SECTION_NORMALIZE: 不同公司章节标题的归一化映射
 """
 import re
 import json
 import requests
 from bs4 import BeautifulSoup, Tag
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict
 from pathlib import Path
 
 # ========== 编号+正则模式：通用章节识别 ==========
@@ -51,6 +56,236 @@ CN_NUM = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
 SUB_TABLE_TITLE_RE = re.compile(
     r'(主营业务分\w+情况|按\w+编制的\w+项目\w*|财务费用（.*）|于\d{4}年\d+月\d+日)'
 )
+
+# ========== 章节归一化映射 ==========
+# 不同公司的 MD&A 子章节标题有差异，映射到统一规范名称
+SECTION_NORMALIZE: Dict[str, str] = {
+    '行业概况': '行业概况与市场环境',
+    '行业发展状况': '行业概况与市场环境',
+    '市场环境分析': '行业概况与市场环境',
+    '行业竞争格局': '行业概况与市场环境',
+    '行业发展与市场竞争': '行业概况与市场环境',
+    '行业情况和竞争格局': '行业概况与市场环境',
+    '行业基本情况和竞争格局': '行业概况与市场环境',
+    '行业周期性特点': '行业概况与市场环境',
+    '市场环境与行业格局': '行业概况与市场环境',
+    '主营业务分析': '主营业务分析',
+    '经营情况讨论与分析': '主营业务分析',
+    '收入分析': '主营业务分析',
+    '成本分析': '主营业务分析',
+    '主营业务经营情况': '主营业务分析',
+    '经营情况分析': '主营业务分析',
+    '报告期内主要经营情况': '主营业务分析',
+    '主营业务收入和成本': '主营业务分析',
+    '营业收入分析': '主营业务分析',
+    '营业成本分析': '主营业务分析',
+    '利润分析': '主营业务分析',
+    '期间费用分析': '主营业务分析',
+    '费用分析': '主营业务分析',
+    '可能面对的风险': '风险因素',
+    '风险因素': '风险因素',
+    '风险与对策': '风险因素',
+    '可能面对的风险及应对措施': '风险因素',
+    '经营风险': '风险因素',
+    '风险分析': '风险因素',
+    '公司面临的风险和应对措施': '风险因素',
+    '未来发展展望': '未来发展展望',
+    '公司发展战略': '未来发展展望',
+    '发展展望': '未来发展展望',
+    '未来展望': '未来发展展望',
+    '公司未来发展的展望': '未来发展展望',
+    '发展战略': '未来发展展望',
+    '发展规划': '未来发展展望',
+    '业务展望': '未来发展展望',
+    '2024年展望': '未来发展展望',
+    '2025年展望': '未来发展展望',
+    '2026年展望': '未来发展展望',
+    '核心竞争力分析': '核心竞争力',
+    '核心竞争力': '核心竞争力',
+    '公司的核心竞争力': '核心竞争力',
+    '核心优势': '核心竞争力',
+    '研发投入': '研发与创新',
+    '研发创新': '研发与创新',
+    '技术研发': '研发与创新',
+    '研发情况': '研发与创新',
+    '技术与研发': '研发与创新',
+    '产销量情况分析表': '产销量情况',
+    '产销量情况': '产销量情况',
+    '主要销售客户及主要供应商情况': '客户与供应商',
+    '主要供应商情况': '客户与供应商',
+    '主要客户情况': '客户与供应商',
+    '资产构成重大变动情况': '资产与负债',
+    '资产及负债状况': '资产与负债',
+    '资产负债情况': '资产与负债',
+    '投资状况': '投资状况',
+    '对外股权投资': '投资状况',
+    '重大资产和股权出售': '投资状况',
+    '公司治理': '公司治理',
+    '治理结构': '公司治理',
+    '利润分配': '分红情况',
+    '利润分配政策': '分红情况',
+    '分红情况': '分红情况',
+}
+
+
+def normalize_section_title(raw_title: str) -> str:
+    """将原始章节标题归一化为规范名称
+
+    先精确匹配，再包含匹配。无匹配返回原始标题。
+
+    Args:
+        raw_title: 原始章节标题
+
+    Returns:
+        规范章节名称
+    """
+    if raw_title in SECTION_NORMALIZE:
+        return SECTION_NORMALIZE[raw_title]
+    for key, canonical in SECTION_NORMALIZE.items():
+        if key in raw_title or raw_title in key:
+            return canonical
+    return raw_title
+
+
+def split_by_sections(
+    text: str,
+    source: str = 'auto',
+) -> Dict[str, str]:
+    """将 MD&A 文本按子章节拆分为 {章节名: 文本}
+
+    支持 source='markdown'（MinerU输出）、'dict'（extract()输出）、'auto'（自动检测）
+
+    Args:
+        text: 输入文本（Markdown 字符串或 JSON 字符串）
+        source: 输入来源类型
+
+    Returns:
+        {归一化章节名: 章节文本, ...}
+    """
+    if source == 'auto':
+        try:
+            data = json.loads(text) if isinstance(text, str) else text
+            if isinstance(data, dict) and 'data' in data:
+                result = _split_from_dict(data)
+                if result:
+                    return result
+        except (json.JSONDecodeError, TypeError):
+            pass
+        return _split_from_markdown(text)
+    if source == 'dict':
+        data = json.loads(text) if isinstance(text, str) else text
+        return _split_from_dict(data)
+    return _split_from_markdown(text)
+
+
+def _split_from_dict(data: dict) -> Dict[str, str]:
+    """从 extract() 结构化 dict 拆分"""
+    sections = {}
+    for raw_name, content in (data.get('data', {}) if isinstance(data, dict) else {}).items():
+        if not isinstance(content, dict):
+            continue
+        canonical = normalize_section_title(raw_name)
+        text_part = content.get('text', '') or ''
+        tables_text = ''
+        for tbl in content.get('tables', []):
+            if isinstance(tbl, dict):
+                title = tbl.get('title', '')
+                headers = ' | '.join(tbl.get('headers', []))
+                rows_text = '\n'.join(' | '.join(row) for row in tbl.get('rows', []))
+                if title:
+                    tables_text += f'\n**{title}**\n'
+                if headers:
+                    tables_text += f'\n| {headers} |\n'
+                if rows_text:
+                    tables_text += f'| {rows_text}\n'
+        combined = (text_part + tables_text).strip()
+        if combined:
+            sections[canonical] = combined
+    return sections
+
+
+def _split_from_markdown(text: str) -> Dict[str, str]:
+    """从 MinerU Markdown 按 ##/### 标题拆分"""
+    sections = {}
+    current_section = '概述'
+    current_text = []
+    for line in text.split('\n'):
+        heading_match = re.match(r'^(#{2,3})\s+(.+)$', line.strip())
+        if heading_match:
+            prev = '\n'.join(current_text).strip()
+            if prev:
+                canonical = normalize_section_title(current_section)
+                if canonical in sections:
+                    sections[canonical] += '\n\n' + prev
+                else:
+                    sections[canonical] = prev
+            current_section = heading_match.group(2).strip()
+            current_text = []
+            continue
+        current_text.append(line)
+    remaining = '\n'.join(current_text).strip()
+    if remaining:
+        canonical = normalize_section_title(current_section)
+        if canonical in sections:
+            sections[canonical] += '\n\n' + remaining
+        else:
+            sections[canonical] = remaining
+    return sections
+
+
+def merge_across_years(
+    year_sections: Dict[int, Dict[str, str]],
+) -> Dict[str, Dict[int, str]]:
+    """跨年份合并同章节名的内容
+
+    Returns {章节名: {年份: 文本, ...}, ...}
+    """
+    merged: Dict[str, Dict[int, str]] = {}
+    for year, sections in year_sections.items():
+        for section_name, text in sections.items():
+            merged.setdefault(section_name, {})[year] = text
+    return merged
+
+
+def save_section_files(
+    sections: Dict[str, str],
+    output_dir: str,
+    year: int = 0,
+) -> List[str]:
+    """将拆分后的章节保存为独立文件"""
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    saved = []
+    for idx, (section_name, text) in enumerate(sections.items(), 1):
+        safe_name = re.sub(r'[\\/:*?"<>|]', '_', section_name)[:30]
+        filename = f'{idx:02d}_{safe_name}.md'
+        if year:
+            filename = f'{idx:02d}_{safe_name}_{year}.md'
+        header = f'# {section_name}（{year}年）\n\n' if year else f'# {section_name}\n\n'
+        (out / filename).write_text(header + text, encoding='utf-8')
+        saved.append(str(out / filename))
+    return saved
+
+
+def save_merged_section_files(
+    merged: Dict[str, Dict[int, str]],
+    output_dir: str,
+) -> List[str]:
+    """将跨年合并后的章节保存为文件"""
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    saved = []
+    for section_name, year_texts in merged.items():
+        safe_name = re.sub(r'[\\/:*?"<>|]', '_', section_name)[:30]
+        years = sorted(year_texts.keys())
+        yrs = f'{years[0]}-{years[-1]}'
+        content = f'# {section_name}（{yrs}年合并）\n\n---\n\n'
+        for y in years:
+            content += f'## {y}年\n\n{year_texts[y]}\n\n---\n\n'
+        fp = out / f'merged_{safe_name}_{yrs}.md'
+        fp.write_text(content, encoding='utf-8')
+        saved.append(str(fp))
+    return saved
 
 
 class MDnAExtractor:

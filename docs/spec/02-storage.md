@@ -1,7 +1,7 @@
 # 分册 02：数据存储层
 
 > 对应目录：`xueqiu_finance/storage/`
-> 最后更新：2026-06-23
+> 最后更新：2026-07-15
 
 ---
 
@@ -21,10 +21,10 @@ storage/
 | 层级 | 目录 | 内容 | 更新策略 |
 |------|------|------|----------|
 | **原始数据** (raw) | `data/raw/` | API 返回、PDF 文件、HTML 缓存 | 首次获取后缓存，支持过期重刷 |
-| **中间数据** (processed) | `data/processed/` | 清洗后结构化数据、提取的表格 | 原始数据更新后重新生成 |
+| **中间数据** (intermediate) | `data/intermediate/` | 清洗后结构化数据、MD&A提取结果、MinerU缓存 | 原始数据更新后重新生成 |
 | **报告数据** (reports) | `data/reports/` | 生成的报告文件 | 按需生成 |
 
-每层内部按 `companies/{symbol}/` 和 `industries/{industry}/` 组织。
+报告层按 `{symbol}/` 组织，raw 和 intermediate 层按业务逻辑细分目录。
 
 ---
 
@@ -114,7 +114,7 @@ class StorageManager:
     def get_info(self) -> Dict[str, Any]: ...
 ```
 
-**参数校验**：symbol/industry/source 非空、layer 在 `{"raw", "processed", "reports"}` 中、year >= 1990、fmt 在 `{"pdf", "html"}` 中。
+**参数校验**：symbol/industry/source 非空、layer 在 `{"raw", "intermediate", "reports"}` 中、year >= 1990、fmt 在 `{"pdf", "html"}` 中。
 
 **延迟初始化**：`base_dir=None` 时从 `config.settings.get_data_dir()` 获取，避免循环依赖。
 
@@ -123,24 +123,22 @@ class StorageManager:
 ## 4. 目录结构
 
 ```
-data/                           # 存储根目录
-├── raw/                        # 原始数据层
-│   ├── companies/
-│   │   └── {symbol}/           # 如 600585/
-│   │       ├── xueqiu/         # 雪球原始数据
-│   │       ├── eastmoney/      # 东方财富原始数据
-│   │       └── reports/        # 公司报告
-│   │           ├── pdf/        # PDF 文件
-│   │           └── html/       # HTML 缓存
-│   └── industries/
-│       └── {industry}/
-├── processed/                  # 中间数据层
-│   ├── companies/
-│   └── industries/
-└── reports/                    # 报告数据层
-    ├── companies/
-    └── industries/
-```
+data/                           # 存储根目录（指向项目根 data/）
+├── raw/                        # 原始数据层 — API 返回、PDF 原文、HTML 缓存
+│   ├── pdfs/{symbol}/          # PDF 年报文件
+│   ├── companies/{symbol}/     # API 原始响应（雪球/东方财富/新浪 HTML）
+│   └── screenshots/            # PDF 截图（用于调试/对比）
+├── intermediate/               # 中间数据层 — 清洗后结构化数据
+│   ├── mdna/{symbol}/          # MD&A 提取结果及子章节
+│   ├── mineru_cache/           # MinerU API 缓存
+│   ├── mineru_output/          # MinerU 批量提取输出
+│   └── financial/{symbol}/     # （预留）清洗后财务数据
+├── reports/                    # 报告数据层
+│   └── {symbol}/               # 公司分析报告（.md + .pdf）
+├── test/                       # 测试文件
+│   ├── compare_results/        # 提取对照测试结果
+│   └── _debug/                 # 调试输出
+└── _exports/                   # 临时导出（Excel 等）
 
 ---
 

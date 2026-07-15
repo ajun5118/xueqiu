@@ -20,7 +20,7 @@ MinerU PDF提取器 — 独立脚本
     python scripts/mineru_extract.py extract data/test/600585_2024_年报.pdf --pages 13-22 --chapter "管理层讨论与分析"
 
     # 解析已缓存的Markdown中的表格
-    python scripts/mineru_extract.py parse-tables data/mineru_cache/xxx.md
+    python scripts/mineru_extract.py parse-tables data/intermediate/mineru_cache/xxx.md
 
     # 批量提取多公司
     python scripts/mineru_extract.py batch --config batch_config.json
@@ -56,7 +56,7 @@ except ImportError:
 API_BASE = "https://mineru.net"
 MAX_PAGES_PER_BATCH = 20  # Agent API限制
 MAX_FILE_SIZE_MB = 10     # Agent API限制
-DEFAULT_CACHE_DIR = "data/mineru_cache"
+DEFAULT_CACHE_DIR = "data/intermediate/mineru_cache"
 POLL_INTERVAL = 10        # 轮询间隔(秒)
 POLL_MAX_WAIT = 300       # 最大等待(秒)
 

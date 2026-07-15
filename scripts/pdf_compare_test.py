@@ -33,8 +33,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 DATA_DIR = PROJECT_ROOT / "data" / "test"
-SNAPSHOT_DIR = PROJECT_ROOT / "data" / "test_snapshots"
-OUTPUT_DIR = PROJECT_ROOT / "data" / "compare_results"
+SNAPSHOT_DIR = PROJECT_ROOT / "data" / "test" / "snapshots"
+OUTPUT_DIR = PROJECT_ROOT / "data" / "test" / "compare_results"
 MINERU_API_BASE = "https://mineru.net"
 
 # 三大报表类型

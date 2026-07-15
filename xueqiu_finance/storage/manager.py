@@ -40,7 +40,7 @@ from .base import DataStore, StorageError
 from .file_store import FileStore
 
 # 支持的存储层级
-VALID_LAYERS = ("raw", "processed", "reports")
+VALID_LAYERS = ("raw", "intermediate", "reports")
 
 # 支持的实体类型
 VALID_ENTITIES = ("companies", "industries")
@@ -137,9 +137,14 @@ class StorageManager:
         return self._stores["raw"]
 
     @property
-    def processed(self) -> FileStore:
+    def intermediate(self) -> FileStore:
         """中间数据层 FileStore 实例"""
-        return self._stores["processed"]
+        return self._stores["intermediate"]
+
+    @property
+    def processed(self) -> FileStore:
+        """已废弃，请使用 intermediate（兼容别名）"""
+        return self._stores["intermediate"]
 
     @property
     def reports(self) -> FileStore:

@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 # 默认PDF缓存目录（相对项目根）
-_DEFAULT_PDF_CACHE = Path(__file__).resolve().parent.parent / 'data' / 'pdfs'
+_DEFAULT_PDF_CACHE = Path(__file__).resolve().parent.parent.parent / 'data' / 'raw' / 'pdfs'
 
 _ATTACHMENT_PATTERNS = [
     '详见附件', '以PDF为准', '公告内容详见',
@@ -139,7 +139,7 @@ def auto_download_pdf(stock_id: str, year: int,
     Args:
         stock_id: 股票代码（纯数字，如 '600585'）
         year: 年份（如 2023）
-        save_dir: PDF保存目录。默认使用 data/pdfs/{stock_id}/
+        save_dir: PDF保存目录。默认使用 data/raw/pdfs/{stock_id}/
         report_type: 公告类型（ndbg=年报）
 
     Returns:

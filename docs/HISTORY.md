@@ -10,6 +10,7 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
+| 20260715-02 | 2026-07-15 | P0/P1 执行：md_to_pdf合并+目录三层化+MD&A章节拆分+路径清理 | [#20260715-02](#20260715-02-p0p1执行md_to_pdf合并目录三层化mda章节拆分路径清理) |
 | 20260715-01 | 2026-07-15 | 项目全面审视：数据存储+MD&A拆分+PDF生成+规整清理 | [#20260715-01](#20260715-01-项目全面审视数据存储mda拆分pdf生成规整清理) |
 | 20260714-02 | 2026-07-14 | company-report skill五项系统性改进 | [#20260714-02](#20260714-02-company-report-skill五项系统性改进) |
 | 20260714-01 | 2026-07-14 | 中矿资源(002738)深度分析报告+peers采集bug修复 | [#20260714-01](#20260714-01-中矿资源002738深度分析报告peers采集bug修复) |
@@ -3152,6 +3153,32 @@ Phase 2.1 (TOC章节定位) 和 2.2 (MinerU集成) 已完成，需要将两者�
 - `E:\onedrive\xueqiu_nx` — 雪球 WAF 逆向+API 分级策略
 
 **修改文件**: `docs/next.md`, `docs/TASK.md`, `docs/HISTORY.md`
+
+---
+
+## 20260715-02 P0/P1执行：md_to_pdf合并+目录三层化+MD&A章节拆分+路径清理
+
+**执行审视报告中的4项P0/P1任务**:
+
+1. **合并 md_to_pdf.py** — 删除两份重复文件，新建 `scripts/md_to_pdf.py`（参数化路径+自动解析标题）
+
+2. **清理根目录散落文件** — 7个CSV+1个xlsx→`data/raw/companies/600028/`，test_output→`data/test/`
+
+3. **统一数据目录为三层结构**:
+   - `data/{raw,intermediate,reports}/` 三层，废弃 `xueqiu_finance/data/pdfs/`
+   - MinerU 缓存/输出合并到 `data/intermediate/`
+   - 截图合并到 `data/raw/screenshots/`
+   - StorageManager 更新：`processed` → `intermediate`（兼容别名保留）
+   - 硬编码路径更新（4处代码文件）
+   - 更新 `spec/02-storage.md`
+
+4. **MD&A 章节拆分 + 标题归一化映射**:
+   - `SECTION_NORMALIZE` 字典（70+条目）
+   - `split_by_sections()` 支持 Markdown 和 dict 两种输入
+   - `merge_across_years()` 跨年合并
+   - `save_section_files()` / `save_merged_section_files()` 文件保存
+
+**修改文件**: scripts/md_to_pdf.py, mdna_extractor.py, business.py, manager.py, mineru_extract.py, pdf_compare_test.py, spec/02-storage.md, next.md, TASK.md, HISTORY.md
 
 ---
 
