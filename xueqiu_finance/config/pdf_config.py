@@ -78,6 +78,15 @@ _DEFAULTS: dict = {
         'mineru': {
             'api_base': 'https://mineru.net',
             'api_version': 'v1',
+            'model': 'vlm',
+            'enable_table': True,
+            'enable_formula': False,
+            'is_ocr': False,
+            'language': 'ch',
+            'timeout': 300,
+            'poll_interval': 10,
+            'max_file_size_mb': 10,
+            'max_pages_per_batch': 20,
         },
     },
 }
@@ -305,6 +314,21 @@ class PDFExtractionConfig:
         """
         config = cls.load()
         return config.get('engines', {}).get(engine_name, {})
+
+    @classmethod
+    def get_mineru_config(cls) -> dict:
+        """获取MinerU引擎完整配置（便捷方法）"""
+        return cls.get_engine_config('mineru')
+
+    @classmethod
+    def get_business_extraction_config(cls) -> dict:
+        """获取PDF业务数据提取配置
+
+        Returns:
+            配置字典，含 text_quality_threshold, default_chapter 等
+        """
+        pdfplumber_config = cls.get_engine_config('pdfplumber')
+        return pdfplumber_config.get('business_extraction', {})
 
     @classmethod
     def get_word_coord_config(cls) -> dict:

@@ -299,30 +299,61 @@ class TableExtractor:
         )
 
     def _classify_table(self, first_cell: str, headers: List[str], rows: List[List[str]]) -> str:
-        """分类表格类型"""
+        """分类表格类型（使用统一分类器 + web_extractor前缀映射 + 兜底）"""
+        from xueqiu_finance.collectors.reports.table_classifier import classify_table
+
+        # 构造匹配文本
         text = first_cell + ' ' + ' '.join(headers[:5])
         all_text = text + ' ' + ' '.join(' '.join(r[:3]) for r in rows[:5])
 
-        # 财务数据表
-        for kw in ExtractConfig.FINANCIAL_KEYWORDS:
-            if kw in text:
-                return f'财务-{kw}'
+        # 使用统一分类器获取规范类型
+        canonical_type = classify_table(text=all_text, title=first_cell,
+                                        headers=headers, rows=rows)
 
-        # 产品数据表
-        for kw in self.product_keywords:
-            if kw in all_text:
-                return f'产品-{kw}'
+        # 映射到web_extractor的前缀格式（保持下游检查兼容）
+        # 下游检查: ft.name.startswith('财务-'), ft.name.startswith('产品-'), ft.name == '成本分析'
+        if canonical_type in ('三大报表', '主要财务指标', '资产负债',
+                              '现金流量', '损益项目'):
+            for kw in ExtractConfig.FINANCIAL_KEYWORDS:
+                if kw in text:
+                    return f'财务-{kw}'
+            return canonical_type
 
-        # 成本数据表
-        for kw in ExtractConfig.COST_KEYWORDS:
-            if kw in all_text:
-                return '成本分析'
+        if canonical_type in ('主营业务分品种', '产品收入成本'):
+            for kw in self.product_keywords:
+                if kw in all_text:
+                    return f'产品-{kw}'
+            # 产品收入成本但无行业产品关键词 → 检查是否为财务指标
+            for kw in ExtractConfig.FINANCIAL_KEYWORDS:
+                if kw in text:
+                    return f'财务-{kw}'
+            return canonical_type
 
-        # 默认
+        # 成本分析等类型直接使用规范类型名
+        if canonical_type == '成本分析':
+            return '成本分析'
+
+        # 兜底: 统一分类器返回'其他'时，回退到原始关键词检查
+        # 确保净利润/利润总额/总资产/净资产/营业收入等财务指标不丢失
+        if canonical_type == '其他':
+            for kw in ExtractConfig.FINANCIAL_KEYWORDS:
+                if kw in text:
+                    return f'财务-{kw}'
+            for kw in self.product_keywords:
+                if kw in all_text:
+                    return f'产品-{kw}'
+            for kw in ExtractConfig.COST_KEYWORDS:
+                if kw in all_text:
+                    return '成本分析'
+            if '项目' in first_cell or first_cell in ['序号', '编号']:
+                return '数据表'
+            return '其他'
+
+        # 其他规范类型直接使用
         if '项目' in first_cell or first_cell in ['序号', '编号']:
             return '数据表'
 
-        return '其他'
+        return canonical_type
 
     def _is_valid_table(self, ft: FinancialTable) -> bool:
         """判断表格是否有效（包含数据）"""

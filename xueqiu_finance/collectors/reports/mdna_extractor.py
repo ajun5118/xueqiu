@@ -566,31 +566,14 @@ class MDnAExtractor:
             expanded.extend([cell] * cs)
         return expanded
 
-    def _classify_table(self, title: str, headers: list, rows: list) -> str:
-        """分类表格类型"""
+    @staticmethod
+    def _classify_table(title: str, headers: list, rows: list) -> str:
+        """分类表格类型（使用统一分类器）"""
+        from .table_classifier import classify_table
+        # MDnA有title+headers+rows，构造全文用于匹配
         all_text = title + ' ' + ' '.join(headers) + ' '
-        all_text += ' '.join(' '.join(r) for r in rows[:3])
-
-        for keyword, ttype in [
-            ('分品种', '主营业务分品种'), ('分产品', '主营业务分品种'),
-            ('分行业', '主营业务分行业'), ('分地区', '主营业务分地区'),
-            ('分销售模式', '分销售模式'), ('单位成本', '成本分析'),
-            ('元/吨', '成本分析'),
-        ]:
-            if keyword in all_text:
-                return ttype
-
-        if '费用' in all_text and ('销售费用' in all_text or '管理费用' in all_text):
-            return '期间费用'
-        if '损益' in all_text or ('利润' in all_text and '项目' in all_text):
-            return '损益项目'
-        if '资产' in all_text and '负债' in all_text:
-            return '资产负债'
-        if '现金' in all_text and '流量' in all_text:
-            return '现金流量'
-        if '毛利率' in all_text:
-            return '产品收入成本'
-        return '其他'
+        all_text += ' '.join(' '.join(r) for r in rows[:3]) if rows else ''
+        return classify_table(text=all_text, title=title, headers=headers, rows=rows)
 
     # ========== 段落合并与章节识别 ==========
 
@@ -928,6 +911,11 @@ class MDnAExtractor:
 
         if not content:
             return {'error': '未找到年报内容', 'ann_id': ann_id}
+
+        # 检测"公告内容详见附件"的情况（A+H股公司常见）
+        content_text = content.get_text(strip=True)
+        if '详见附件' in content_text and len(content_text) < 50:
+            return {'error': '公告内容详见附件，新浪财经无HTML版年报', 'ann_id': ann_id}
 
         elements = self._locate_chapter(content)
         if not elements:

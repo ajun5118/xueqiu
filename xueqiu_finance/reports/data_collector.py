@@ -2,6 +2,10 @@
 
 从多个数据源采集公司财务数据，整合为结构化数据供报告生成使用。
 数据源：雪球网（财务指标、现金流）、新浪财经（MD&A业务信息、产品产销）、分红送转、行业可比公司。
+
+注意：本模块是"库路径"的采集层，适用于非交互式程序化调用。
+主要的用户交互入口是 /company-report Skill（.claude/skills/company-report/），
+Skill 的采集脚本 (collect_data.py) 委托到 xueqiu_finance.collectors 下的模块函数。
 """
 import re
 import time
@@ -45,6 +49,9 @@ class CompanyReportData:
 
     # 行业可比公司
     peer_data: List[Dict] = field(default_factory=list)
+
+    # 股东数据（东方财富）
+    shareholder_data: Optional[Dict] = field(default_factory=dict)
 
     # 数据来源记录
     sources: Dict[str, str] = field(default_factory=dict)
@@ -163,7 +170,14 @@ class CompanyDataAggregator:
         except Exception as e:
             result.errors.append(f'分红数据采集失败: {e}')
 
-        # 6. 行业可比公司
+        # 6. 股东数据
+        try:
+            result.shareholder_data = self._collect_shareholders()
+            result.sources['shareholder'] = '东方财富股东研究API'
+        except Exception as e:
+            result.errors.append(f'股东数据采集失败: {e}')
+
+        # 7. 行业可比公司
         try:
             result.peer_data = self.collect_peers()
             result.sources['peers'] = '雪球网/新浪财经行业数据'
@@ -381,3 +395,16 @@ class CompanyDataAggregator:
         peers = IndustryPeers()
         peer_list = peers.fetch(self.symbol, top_n=5, industry_key=self.industry)
         return peers.to_dict_list()
+
+    def _collect_shareholders(self) -> Dict:
+        """采集股东数据（实际控制人、前十大股东、机构持仓等）
+
+        Returns:
+            字典格式的股东数据，失败返回空字典
+        """
+        from xueqiu_finance.collectors.eastmoney.client import EastMoneyClient
+        client = EastMoneyClient()
+        data = client.fetch_shareholders(self.symbol)
+        if data and data.symbol:
+            return data.to_dict()
+        return {}

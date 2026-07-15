@@ -3,6 +3,10 @@
 整合多数据源，生成全面且简约的公司财务分析报告。
 支持输出格式：Markdown、PDF、DOCX。
 
+注意：本模块是"库路径"的报告生成器，适用于非交互式程序化调用。
+主要的用户交互入口是 /company-report Skill（.claude/skills/company-report/），
+Skill 编排完整的采集→分析→格式化流程。
+
 使用示例:
     from xueqiu_finance.report import CompanyReport
 

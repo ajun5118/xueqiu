@@ -4,8 +4,8 @@
 
 ## 当前状态
 
-- **阶段**: Phase 1 - 基础架构重构
-- **当前任务**: 目录结构重构（参见 [TASK.md](docs/TASK.md)）
+- **阶段**: 重构 — 以报告生成为核心
+- **当前任务**: 修复现有Skill + PDF业务数据提取（参见 [TASK.md](docs/TASK.md) 和 [REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md)）
 
 ## 会话衔接
 
@@ -97,8 +97,15 @@
 |------|------|----------|
 | [docs/next.md](docs/next.md) | **下次会话信息（衔接上下文）** | **每次工作前** |
 | [TASK.md](docs/TASK.md) | 当前任务清单 | **每次工作前** |
+| [REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md) | **重构计划（以报告生成为核心）** | **执行重构时** |
 | [AGENTS.md](docs/AGENTS.md) | **子代理工作规范（审核策略）** | **使用子代理时** |
-| [SPEC.md](docs/SPEC.md) | 规格说明书（目标、架构、验收标准） | 需求变更时 |
+| [SPEC.md](docs/SPEC.md) | **规格说明书（总纲+分册）** | 需求变更时 |
+| [spec/01-collectors.md](docs/spec/01-collectors.md) | 采集层规格 | 修改采集器时 |
+| [spec/02-storage.md](docs/spec/02-storage.md) | 存储层规格 | 修改存储层时 |
+| [spec/03-reports.md](docs/spec/03-reports.md) | 报告生成规格 | 修改报告生成时 |
+| [spec/04-pdf-extraction.md](docs/spec/04-pdf-extraction.md) | PDF提取规格 | 修改PDF提取时 |
+| [spec/05-skills.md](docs/spec/05-skills.md) | Skills规格 | 修改/新增Skill时 |
+| [spec/06-config.md](docs/spec/06-config.md) | 配置体系规格 | 修改配置时 |
 | [PLAN.md](docs/PLAN.md) | 开发计划（路线图、任务分解） | 阶段开始时 |
 | [HISTORY.md](docs/HISTORY.md) | 开发历史 | 需要上下文时 |
 | [FILES.md](docs/FILES.md) | 项目结构 | 结构变更时 |

@@ -58,3 +58,4 @@ _backup/
 # Test outputs
 test_output.*
 _reference/
+.env

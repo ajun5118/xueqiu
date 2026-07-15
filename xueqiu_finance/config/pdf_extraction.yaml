@@ -1,114 +1,10 @@
 # ============================================================
-# PDF Extraction Configuration
-# xueqiu_finance/config/pdf_extraction.yaml
+# PDF Extraction Configuration — Overrides Only
 # ============================================================
-# PDF表格提取、章节定位、表格分类、引擎选择的配置。
-# 所有值在 pdf_extractor.py 中有硬编码默认值作为回退。
-# 修改此文件即可扩展关键词和调整阈值，无需改代码。
+# 此文件仅包含覆盖默认值的配置项（年报/招股书章节定义、表格分类规则）。
+# 完整默认值见 pdf_config.py 中的 _DEFAULTS（关键词、阈值、引擎配置等）。
+# 修改此文件可扩展章节和调整分类规则，无需改代码。
 # ============================================================
-
-# ── 关键词（按功能分组） ──
-
-keywords:
-  # 表头行检测关键词
-  header_detection:
-    - 项目
-    - 金额
-    - 单位
-    - 同比
-    - 比重
-    - 占比
-    - 合计
-    - 小计
-    - 营业收入
-    - 营业成本
-    - 毛利率
-    - 净利润
-    - 资产
-    - 负债
-    - 现金
-    - 流量
-    - 利润
-    - 费用
-    - 收入
-    - 成本
-    - 本年
-    - 上年
-    - 期末
-    - 期初
-    - 年初
-    - 年末
-    - 增减
-    - 变动
-    - 主要
-    - 分产品
-    - 分地区
-    - 分行业
-    - 分类
-    - 调整后
-    - 调整前
-
-  # 子表格边界检测关键词
-  sub_table_boundary:
-    - 主营业务分行业
-    - 主营业务分品种
-    - 主营业务分地区
-    - 主营业务分产品
-    - 分销售模式
-    - 按产品分类
-    - 按地区分类
-    - 按行业分类
-
-  # 财务报表页面识别关键词
-  financial_statement:
-    - 合并利润表
-    - 合并资产负债表
-    - 合并现金流量表
-    - 母公司利润表
-    - 母公司资产负债表
-    - 母公司现金流量表
-
-  # 表格完整标记（末行出现则表示表格结束）
-  table_complete:
-    - 合计
-    - 小计
-    - 总计
-    - 净额
-    - 合计数
-
-  # 新表格起始标记（首行出现则可能是新表格）
-  new_table_start:
-    - 项目
-    - 类别
-    - 类别/项目
-    - 报告分部
-    - 主要客户
-
-  # 表格脚注标记（末行出现则需过滤）
-  table_footer:
-    - 刊载于
-    - 财务报表附注为
-    - 为本财务报表
-
-# ── 正则表达式模式 ──
-
-patterns:
-  # 百分点描述匹配（如"上升0.91个百分点"）
-  percentage_point: "(上升|下降)\\s*([\\d.]+)\\s*个百分点"
-
-# ── 数值阈值 ──
-
-thresholds:
-  # 表头相似度阈值（_should_merge, _strip_duplicate_header）
-  header_similarity: 0.85
-  # 重复表头检测阈值（_validate_merged_table）
-  duplicate_header_similarity: 0.9
-  # 合并单元格填充最大空格数（_fill_merged_cells）
-  max_empty_cells_fill: 2
-  # 快速搜索起始比例（find_table_pages_fast）
-  search_start_ratio: 0.3
-  # 最大表头行数（_detect_header_rows）
-  max_header_rows: 3
 
 # ── 年报章节定义 ──
 
@@ -232,7 +128,7 @@ annual_report:
       keywords: [分销售模式, 按销售模式]
 
     - type: 成本分析
-      keywords: [单位成本, 元/吨, 成本构成]
+      keywords: [单位成本, 元/吨, 成本构成, 原材料, 燃料]
       column_patterns: [单位成本, 成本]
 
     - type: 期间费用
@@ -242,7 +138,10 @@ annual_report:
       keywords: [毛利率, 营业收入, 营业成本]
 
     - type: 损益项目
-      keywords: [损益, 利润]
+      keywords: [损益]
+
+    - type: 损益项目
+      keywords: [利润]
       required_context: [项目]
 
     - type: 三大报表
@@ -252,10 +151,12 @@ annual_report:
       keywords: [每股收益, 净资产收益率, 毛利率]
 
     - type: 资产负债
-      keywords: [资产, 负债]
+      keywords: [资产]
+      required_context: [负债]
 
     - type: 现金流量
-      keywords: [现金, 流量]
+      keywords: [现金]
+      required_context: [流量]
 
 # ── 招股说明书章节定义 ──
 
@@ -316,39 +217,3 @@ prospectus:
       keywords: [风险, 不确定性]
     - type: 募集资金
       keywords: [募集资金, 投资项目]
-
-# ── 引擎配置 ──
-
-engines:
-  pdfplumber:
-    strategies: [lines, text, mixed]
-    quality_threshold:
-      min_rows: 3
-      min_cols: 3
-    cross_page:
-      header_similarity: 0.85
-      edge_proximity_ratio: 0.12
-    # word坐标法配置（不依赖边框线，按文字坐标分行分列）
-    word_coord:
-      y_tolerance: 5           # y坐标分行容限（像素）
-      x_tolerance: 3           # extract_words() x容限
-      min_gap_ratio: 0.02      # 最小间隙比例（相对页面宽度）
-      cluster_tolerance: 15    # 列边界聚类容限（像素）
-      min_cluster_ratio: 0.15  # 最小聚类行数占比
-      header_top_ratio: 0.12   # 页眉区域占比（页面顶部）
-      footer_bottom_ratio: 0.05 # 页脚区域占比（页面底部）
-      min_cols_financial: 4    # 财务报表最少列数
-
-  mineru:
-    api_base: "https://mineru.net"
-    api_version: "v1"
-    model: "vlm"
-    enable_table: true
-    enable_formula: false
-    is_ocr: false
-    language: "ch"
-    timeout: 300
-    poll_interval: 10
-    max_file_size_mb: 10
-    max_pages_per_batch: 20
-    # Token从环境变量 MINERU_API_TOKEN 读取

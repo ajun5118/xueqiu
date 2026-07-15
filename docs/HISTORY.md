@@ -10,12 +10,522 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
+| 20260715-01 | 2026-07-15 | 项目全面审视：数据存储+MD&A拆分+PDF生成+规整清理 | [#20260715-01](#20260715-01-项目全面审视数据存储mda拆分pdf生成规整清理) |
+| 20260714-02 | 2026-07-14 | company-report skill五项系统性改进 | [#20260714-02](#20260714-02-company-report-skill五项系统性改进) |
+| 20260714-01 | 2026-07-14 | 中矿资源(002738)深度分析报告+peers采集bug修复 | [#20260714-01](#20260714-01-中矿资源002738深度分析报告peers采集bug修复) |
+| 20260701-01 | 2026-07-01 | 湖北宜化(000422)行业周期聚焦分析报告 | [#20260701-01](#20260701-01-湖北宜化000422行业周期聚焦分析报告) |
+| 20260629-01 | 2026-06-29 | 文档更新+3Phase并行(B股东/D MinerU/E框架合并) | [#20260629-01](#20260629-01-文档更新3phase并行b股东d-minerue框架合并) |
+| 20260626-01 | 2026-06-26 | company-report skill实际测试+2项修复 | [#20260626-01](#20260626-01-company-report-skill实际测试2项修复) |
+| 20260625-01 | 2026-06-25 | 行业公司获取修复 — screener API参数+indicator解析 | [#20260625-01](#20260625-01-行业公司获取修复--screener-api参数indicator解析) |
+| 20260624-03 | 2026-06-24 | 可比公司获取重构 — 雪球签名+AKShare回退 | [#20260624-03](#20260624-03-可比公司获取重构--雪球签名akshare回退) |
+| 20260624-02 | 2026-06-24 | company-report skill 端到端测试 + 运行时bug修复 | [#20260624-02](#20260624-02-company-report-skill-端到端测试--运行时bug修复) |
+| 20260624-01 | 2026-06-24 | Step 5 配置收尾 — MinerU配置接入+表格分类统一+YAML精简 | [#20260624-01](#20260624-01-step-5-配置收尾--mineru配置接入表格分类统一yaml精简) |
+| 20260623-04 | 2026-06-23 | Step 4 通用化重构 — pdf_extractor.py拆分+PdfExtractor基类 | [#20260623-04](#20260623-04-step-4-通用化重构--pdf_extractorpy拆分pdfextractor基类) |
+| 20260623-03 | 2026-06-23 | 重构 Steps 1-3 — bug修复+死代码清理+collect_data拆分 | [#20260623-03](#20260623-03-重构-steps-1-3--bug修复死代码清理collect_data拆分) |
+| 20260623-02 | 2026-06-23 | Phase 2.3/2.4 PDF业务数据采集 — 高层接口+命令行集成 | [#20260623-02](#20260623-02-phase-2324-pdf业务数据采集--高层接口命令行集成) |
+| 20260623-01 | 2026-06-23 | SPEC.md v2.0 重构 — 总分结构 + 分册 | [#20260623-01](#20260623-01-specmd-v20-重构--总分结构--分册) |
+| 20260622-05 | 2026-06-22 | Phase 2.2 MinerU集成模块 + 综合测试 | [#20260622-05](#20260622-05-phase-22-mineru集成模块--综合测试) |
+| 20260622-04 | 2026-06-22 | Phase 2.1 TOC章节定位方法实现 + 子代理审核 | [#20260622-04](#20260622-04-phase-21-toc章节定位方法实现--子代理审核) |
+| 20260622-03 | 2026-06-22 | Phase 1 Skill修复 — 硬编码年份+公司概览+运行级缓存+子代理审核 | [#20260622-03](#20260622-03-phase-1-skill修复--硬编码年份公司概览运行级缓存子代理审核) |
+| 20260622-02 | 2026-06-22 | 重构计划制定 — 以报告生成为核心 | [#20260622-02](#20260622-02-重构计划制定--以报告生成为核心) |
+| 20260622-01 | 2026-06-22 | 项目全面审视 — PDF提取模块方向性偏差分析 | [#20260622-01](#20260622-01-项目全面审视--pdf提取模块方向性偏差分析) |
+| 20260621-04 | 2026-06-21 | PDF复杂排版修复 — 页面验证+投影密度法+多级标题+续表 | [#20260621-04](#20260621-04-pdf复杂排版修复--页面验证投影密度法多级标题续表) |
+| 20260621-03 | 2026-06-21 | PDF复杂排版分析 — 比亚迪/宁德时代/中芯国际表格特点 | [#20260621-03](#20260621-03-pdf复杂排版分析) |
 | 20260621-02 | 2026-06-21 | PDF提取全面验证 + 基准快照更新 + 多公司测试 | [#20260621-02](#20260621-02-pdf提取全面验证--基准快照更新--多公司测试) |
 | 20260621-01 | 2026-06-21 | 任务执行情况检测 + 中断代码提交 | [#20260621-01](#20260621-01-任务执行情况检测--中断代码提交) |
 | 20260620-01 | 2026-06-20 | PDF提取续行合并+括号修饰语+跨页对齐修复（7项） | [#20260620-01](#20260620-01-pdf提取续行合并括号修饰语跨页对齐修复7项) |
 | 20260619-01 | 2026-06-19 | PDF提取核心bug修复（6项）+ 续行合并问题追踪 | [#20260619-01](#20260619-01-pdf提取核心bug修复6项--续行合并问题追踪) |
 | 20260618-02 | 2026-06-18 | PDF提取对照测试 — 本地vs MinerU对比 + 问题根因分析 | [#20260618-02](#20260618-02-pdf提取对照测试--本地vs-mineru对比--问题根因分析) |
 | 20260618-01 | 2026-06-18 | PDF提取多公司多年度全面测试 + bug修复 | [#20260618-01](#20260618-01-pdf提取多公司多年度全面测试--bug修复) |
+
+---
+
+---
+
+## 20260714-02 company-report skill五项系统性改进
+
+**背景**：中矿资源报告暴露5个系统性缺陷，需区分通用改进和行业特化改进。
+
+**完成内容**：
+
+1. **[通用] PeerCompany新增PE/PB字段** ✅
+   - `PeerCompany` dataclass 新增 `pe_ttm` 和 `pb` 字段
+   - `_fetch_single_peer_signed()` 和 `_fetch_single_peer()` 从quote中提取PE/PB
+   - `to_dict_list()` 输出增加 `PE(TTM)` 和 `PB` 列
+
+2. **[通用] 新增发展战略与规划章节** ✅
+   - skill.md §5 新增 §5.4 发展战略与规划
+   - skill.md Phase 4 新增 §5/§6 生成强制指令
+   - mining.md 新增 §5.4 战略特化、§5.1.1 数据提取指导、§6.2.1-3 路线对比参考
+   - mining_template.md 新增 §5.4 模板、§6 对比表强化
+
+3. **[通用] 社区评论三级回退** ✅
+   - 新建 `guba_comments.py` 东方财富股吧评论采集模块
+   - **集成雪球Node.js脚本**：调用 `get_comments_v2.mjs`（Playwright+sign_v2.js绕过WAF）
+   - 实测采集到 **89条评论，7条高质量**（点赞≥5），评论内容有深度（锂价讨论、成本分析）
+   - `collect_data.py` Step 7 改为三级回退：Node.js → 东方财富股吧 → 雪球签名客户端
+
+4. **[行业特化] 单位产品成本/售价提取指令** ✅
+   - skill.md Phase 4 新增强制指令：从MD&A文本提取产销量/成本/售价表
+   - mining.md 新增 §5.1.1 数据提取指导（常见文本模式+多产品注意事项）
+
+5. **[行业特化] 生产路线对比参考** ✅
+   - mining.md 新增 §6.2.1 锂行业4路线对比、§6.2.2 钾肥2路线、§6.2.3 铜3路线
+   - skill.md Phase 4 新增 §6 强制指令：路线对比表+相对优势分析
+
+**修改文件**：
+- `xueqiu_finance/reports/industry_peers.py` — PeerCompany PE/PB
+- `.claude/skills/company-report/skill.md` — §5.4 + Phase 4强制指令 + 评论三级回退说明
+- `.claude/skills/company-report/references/mining.md` — 战略/提取指导/路线对比
+- `.claude/skills/company-report/references/templates/mining_template.md` — §5.4 + §6对比表
+- `.claude/skills/company-report/scripts/collect_data.py` — 雪球评论三级回退集成
+
+**新建文件**：
+- `xueqiu_finance/collectors/eastmoney/guba_comments.py` — 东方财富股吧评论采集模块
+- `.claude/skills/company-report/references/templates/mining_template.md` — §5.4 + §6对比表
+
+**新建文件**：
+- `xueqiu_finance/collectors/eastmoney/guba_comments.py` — 东方财富股吧评论采集
+
+**待后续完善**：
+- 股吧帖子列表URL格式需用浏览器DevTools确认
+- collect_data.py 集成三级评论回退（待guba_comments.py调试通过后）
+
+---
+
+## 20260714-01 中矿资源(002738)深度分析报告+peers采集bug修复
+
+**完成内容**：
+1. 中矿资源(002738)完整10+1框架深度分析报告（采矿/资源类）
+2. 修复 `industry_peers.py` 中 `industry_name` 变量未绑定bug（当 `industry_key` 传入时跳过 `get_industry_name()` 导致 UnboundLocalError）
+3. 社区线索扫描：6维度Tavily搜索，发现业绩拐点、津巴布韦政策风险、多金属平台等关键线索
+4. 同行数据采集：通过东方财富API获取赣锋锂业、天齐锂业等6家锂矿同行估值数据
+
+**生成文件**：
+- `data/reports/002738/report.md` — 中矿资源深度分析报告（10+1框架，约450行）
+- `data/reports/002738/raw_data.json` — 原始采集数据（480KB）
+
+**修改文件**：
+- `xueqiu_finance/reports/industry_peers.py` — 修复 `fetch()` 方法中 `industry_name` 变量作用域bug
+
+---
+
+## 20260701-01 湖北宜化(000422)行业周期聚焦分析报告
+
+> 日期: 2026-07-01
+> 类型: 公司分析报告
+
+### 完成内容
+
+- 使用 company-report skill 对湖北宜化(000422)进行行业周期聚焦分析
+- 多源数据采集：东方财富行情/股东、雪球财务指标、新浪MD&A（MinerU回退4年均通过）、分红、同业对比
+- Tavily搜索4轮：尿素/PVC/磷铵/磷化工行业周期数据
+- 生成10+1框架报告，聚焦行业周期位置分析
+
+### 关键发现
+
+- 多产品线周期位置分化：尿素底部运行、PVC等待出清拐点、磷铵价格坚挺、烧碱供需紧平衡
+- 2025年完成新疆宜化75%股权收购，新增煤炭3000万吨/年
+- 33亿可转债+136亿集团项目投向磷氟新材料转型
+- 反内卷政策或成PVC等行业拐点催化剂
+
+### 文件
+
+- 报告：data/reports/000422/report.md
+- 原始数据：data/reports/000422/raw_data.json
+
+## 20260626-01 company-report skill实际测试+2项修复
+
+> 日期: 2026-06-26
+> 类型: bug修复 + 测试验证
+
+### 背景
+
+company-report skill经过一系列代码重构后，尚未进行实际端到端测试。需要用多家不同行业的公司验证采集和报告生成流程。
+
+### 测试结果
+
+| 公司 | 行业 | 概览 | 财务 | MD&A | 分红 | 可比公司 | 总评 |
+|------|------|------|------|------|------|----------|------|
+| 海螺水泥(600585) | 水泥 | ✅ | ✅ 3年 | ⚠️ 缺2023 | ✅ | ✅ 6家 | partial |
+| 比亚迪(002594) | 汽车 | ✅ | ✅ 3年 | ❌ | ✅ | ✅ 6家 | degraded |
+| 招商银行(600036) | 银行 | ✅ | ✅ 3年 | ❌ | ✅ | ✅ 5家 | degraded |
+
+### 修复1: A+H股MD&A缺失提示
+
+**问题**: 比亚迪等A+H股公司在新浪财经只有"公告内容详见附件"，不提供HTML版年报，MDnAExtractor静默失败返回"未找到管理层讨论与分析章节"。
+
+**根因**:
+- 新浪财经对部分公司（特别是A+H股）只显示PDF附件链接，不嵌入HTML内容
+- 年报公告列表中同时有A股和H股版本，H股版本无HTML内容
+- MDnAExtractor无法区分"HTML版无MD&A"和"根本无HTML版"
+
+**修复**:
+- `mdna_extractor.py`: 检测content div中"详见附件"文本，返回明确错误信息
+- `business.py`: 过滤H股公告（标题含"H股"），同一年只保留A股版
+- `business.py`: 返回attachment_only_years和note字段
+- `validation.py`: 检查attachment_only_years，给出明确提示
+- `format_report.py`: 报告中展示📎PDF附件提示
+
+**修改文件**: business.py, mdna_extractor.py, validation.py, format_report.py
+
+### 修复2: 可比公司行业匹配精确化
+
+**问题**: 比亚迪(汽车行业)的可比公司是福耀玻璃(汽车零部件)、川环科技(橡胶)、特力A(综合)等不相关公司。
+
+**根因**:
+- `industry/stockList` API返回大板块(汽车80家)，包含零部件、摩托车、服务等所有子行业
+- 原优先级stockList > screener，导致screener的精确匹配被跳过
+- screener返回的symbol是大写(SZ002594)，过滤条件用小写(sh/sz)匹配失败
+
+**修复**:
+- 调整优先级：screener(精确子行业) > stockList(宽泛大板块) > same_industry
+- 汽车行业特殊处理：只取S2805(乘用车)+S2806(商用车)，排除S2802(零部件)
+- screener返回symbol统一转小写
+- `_find_xueqiu_ind_codes`对"汽车"行业过滤掉非整车编码
+
+**修改文件**: industry_peers.py
+
+### 发现: 银行新浪MD&A编码混乱
+
+招商银行年报在新浪财经的HTML版编码混乱（混合中英文+乱码），MD&A无法提取。需要后续排查编码检测或回退到PDF提取。
+
+### 新浪财经MD&A可用性总结
+
+| 公司类型 | 新浪HTML | 原因 | 解决方案 |
+|----------|----------|------|----------|
+| A股纯内资(海螺水泥等) | ✅ 有 | 直接嵌入HTML | 无需处理 |
+| A+H股(比亚迪等) | ❌ 无 | "详见附件" | 用--pdf参数 |
+| 银行(招商银行等) | ❌ 乱码 | 编码混乱 | 需排查或PDF回退 |
+
+---
+
+## 20260630-04 PDF自动下载 + MinerU回退自动化 + 海螺水泥2023年MD&A修复
+
+### 新增功能
+- `auto_download_pdf()` — 从新浪公告列表自动下载年报PDF
+  - 按年份匹配公告 → 获取PDF URL → 下载到缓存 → 返回本地路径
+  - 默认缓存到 `xueqiu_finance/data/pdfs/{stock_id}/`
+- `collect_business_info()` 全自动MinerU回退
+  - 新浪HTML缺失/质量差 → 自动下载PDF → MinerU提取MD&A
+  - 不需要用户提供 `--pdf` 参数（原需手动提供PDF目录）
+  - 新增 `--no-pdf-fallback` 可禁用自动回退
+
+### 验证结果
+- 海螺水泥2023年MD&A缺失问题 ✅ 已解决（自动下载PDF+MinerU补充）
+- 实测5年数据采集：4年需要MinerU补充，全部成功，总66K字符
+- PDF缓存命中，重复采集不重复下载
+
+### 修改文件
+- `xueqiu_finance/collectors/business.py` — auto_download_pdf() + fallback整合
+- `.claude/skills/company-report/scripts/collect_data.py` — 默认启用PDF自动回退 + `--no-pdf-fallback`
+- `docs/TASK.md` — 海螺水泥2023年MD&A缺失标记已解决
+- `.claude/skills/company-report/skill.md` — MD&A管线图更新 + 采集能力表更新
+- `docs/next.md` — 会话衔接更新
+
+## 20260630-03 Phase F: 报告标注规范 + Tavily API Key配置
+
+### 修改文件
+- `docs/spec/03-reports.md` — §4.5 来源标注规范全面重写（层级规则/示例/检查清单）
+- `.claude/skills/company-report/skill.md` — 标注层级交叉引用 spec 文档
+- `docs/TASK.md` / `docs/next.md` — 状态更新
+- `xueqiu_finance/config/settings.py` — 自动加载 `.env` 文件
+- `.env` — 新增（TAVILY_API_KEY，已加入.gitignore）
+- `.gitignore` — 新增 .env 忽略规则
+
+### 标注规范要点
+- Level 0-5 完整层级定义 + 每层详细规则 + 使用限制
+- 搜索来源域名→中文名称映射表（禁止"据网络搜索"）
+- 综合引用示例 + 引用检查清单
+
+## 20260630-02 Phase F: Tavily搜索模块 + WAF签名分析 + 文档更新
+
+### 新增文件
+- `xueqiu_finance/search/__init__.py` — 搜索模块包
+- `xueqiu_finance/search/tavily_search.py` — Tavily行业搜索模块
+  - `search_industry_info()` — Tavily API搜索函数
+  - `IndustrySearchData` — 统一输出数据结构
+  - `build_search_queries()` — 按行业/关注点生成查询
+
+### 修改文件
+- `.claude/skills/company-report/skill.md` — 新增Tavily搜索配置说明（触发条件/搜索策略/结果处理）
+- `docs/TASK.md` — Phase F 状态更新
+- `docs/next.md` — 会话衔接更新
+
+### 雪球评论WAF分析
+- 确认根因：签名密钥 `28d1692735` → `214d4f07715`（packages/signer 中的旧密钥过期）
+- stock.xueqiu.com 子域名仍接受旧密钥（WAF规则较宽松）
+- MCP Playwright 页面内 fetch(相对URL) 可正常工作（页面JS自动使用新密钥签名）
+
+### 新增依赖
+- `tavily-python==0.7.26`（需设置 TAVILY_API_KEY 环境变量）
+
+## 20260630-01 Phase F: 雪球评论采集模块 + 管线集成 + WAF限制说明
+
+### 新增文件
+- `xueqiu_finance/collectors/xueqiu_comments.py` — 雪球评论采集模块
+  - `XueqiuCommentCollector` 类（采集+格式化+情感判断）
+  - `collect_xueqiu_comments()` 便捷函数
+  - `format_for_report()` 报告用格式化
+
+### 修改文件
+- `.claude/skills/company-report/scripts/collect_data.py` — 新增 Step 7 评论采集
+  - 支持 `--skip-comments` 跳过
+  - 步骤编号改为动态计算（不再硬编码）
+- `docs/TASK.md` — Phase F 状态更新
+- `.claude/skills/company-report/skill.md` — 数据源表格更新+采集能力表更新
+- `docs/next.md` — 会话衔接更新
+
+### 已知限制
+- `xueqiu.com` 域名评论API有 Aliyun WAF 保护，Python requests 无法通过
+- `stock.xueqiu.com` 域名的财务/行情/可比公司API全部正常工作
+- 评论采集静默跳过（WAF拦截时返回空结果，不阻塞主流程）
+- 待通过 Playwright 浏览器交互实现评论采集
+
+### 涉及审核
+- 无（独立模块，不涉及核心基础设施变更）
+
+## 20260629-01 文档更新 + 3Phase并行（B股东/D MinerU/E框架合并）
+
+> 日期: 2026-06-29
+> 类型: 审视分析 + 架构讨论 + 文档更新
+
+### 阶段一：项目审视
+
+对公司报告生成格式进行全面评估，发现两条报告路径（Skill路径`format_report.py` vs 库路径`formatter.py`）存在代码分化。
+
+#### 审视要点
+
+1. **两条路径分化** — Skill路径依赖Claude但常为空，库路径有完整自动化分析但无人使用
+2. **报告结构固定** — 6段式硬编码，缺摘要段、杜邦分解、现金循环分析
+3. **业务分析薄弱** — MD&A提取对银行/A+H股不可靠
+4. **行业自适应缺失** — 银行vs水泥vs科技的报告结构应该不同
+
+### 阶段二：报告框架讨论
+
+与用户深入讨论后确立了新的分析框架：
+
+#### 核心原则
+
+- **对话式分析**：Claude先问用户关注重点，再按需采集，非固定流程
+- **行业自适应**：银行/科技/制造/消费各有侧重变体，AI决定展开深度
+- **MinerU自动回退**：新浪MD&A质量不合格时自动触发，不给pdfplumber做回退
+- **估值边界**：仅列历史分位+同行对比，不评价低估/高估，不给目标价
+- **迭代追加附注**：第二轮及以后追加§N，不重写已有内容
+
+#### 10+1报告框架
+
+| 章节 | 核心内容 | 生成方式 |
+|------|----------|----------|
+| §0 关键发现 | 3-5条核心判断 | AI提炼 |
+| §1 公司概况 | 基本信息、市值、PE/PB | 自动化 |
+| §2 商业模式 | 怎么赚钱、业务构成 | AI归纳 |
+| §3 行业分析 | 周期阶段、供需格局 | AI分析 |
+| §4 财务深度 | 杜邦分解、现金流、费用结构 | 自动计算+AI解读 |
+| §5 业务经营 | MD&A核心、研发、产品销量 | AI分析 |
+| §6 竞争优势 | 壁垒、品牌、核心资产 | AI从事实推导 |
+| §7 控股股东 | 实控人、前十大股东 | 自动化+AI（待集成） |
+| §8 资本市场 | 融资史、增减持、回购 | 事实整理 |
+| §9 估值视角 | PE/PB历史分位、同行对比 | AI客观分析 |
+| §10 总结 | 综合判断+跟踪变量 | AI汇总 |
+| §N 附注 | 迭代深化分析 | AI追加 |
+
+#### 行业特化变体
+
+- 银行保险：净息差、不良率、拨备覆盖率、资本充足率替换通用指标
+- 科技研发：研发费用率、专利布局、技术路线深度展开
+- 大宗制造：供需平衡表、成本曲线、产能利用率展开
+- 消费品牌：品牌力、核心大单品、渠道网络展开
+
+### 阶段三：股东数据源定位
+
+通过代码审查发现，`EastMoneyClient.fetch_shareholders()`（571-688行）已有完整的股东数据获取能力，包含前十大股东、实际控制人、股东户数、机构持仓等，仅需集成到采集管线即可。
+
+### 阶段四：文档全面更新
+
+所有规格文档对齐 v2.1 方向：
+- **SPEC.md** — v2.1：对话式定位、新架构图、数据源体系、10+1框架、估值边界
+- **spec/03-reports.md** — 10+1框架、4类行业特化变体、迭代机制、来源5级标注
+- **spec/05-skills.md** — 5Phase流程、核心原则、引用规范、质量门控、估值边界
+- **PLAN.md** — v2.1方向、Phase A-F实施计划
+- **TASK.md** — 按Phase分组任务
+- **skill.md** — 全面重写：5Phase流程、10+1框架、质量门控、MinerU管线、行业变体、估值边界、迭代机制
+
+### 阶段五：3个Phase并行实现（子代理）
+
+使用子代理同时推进三个独立实现任务，所有修改由子代理完成。
+
+#### Phase B — 股东数据集成
+
+**文件修改**：
+- `xueqiu_finance/reports/data_collector.py` — CompanyReportData新增 `shareholder_data` 字段；collect_all()新增 `_collect_shareholders()` 调用
+- `xueqiu_finance/reports/formatter.py` — 新增 `_format_shareholder()` 方法，展示4个子章节（实际控制人、前十大股东、机构持仓、股东户数变化）
+- `.claude/skills/company-report/scripts/collect_data.py` — 新增步骤5采集股东数据，后续步骤重编号
+- `.claude/skills/company-report/scripts/format_report.py` — 新增 `format_shareholder_section()` 函数
+
+#### Phase D — MinerU自动回退管线
+
+**文件修改**：
+- `xueqiu_finance/collectors/business.py` — 新增3个函数：
+  - `check_mdna_quality(text)` — 规则预筛（附件标记/空内容/乱码判断）
+  - `find_pdf_for_year(pdf_dir, stock_id, year)` — 3种模式递增搜索PDF文件
+  - `extract_mdna_via_mineru(pdf_path, year)` — TOC定位+MinerU章节提取
+  - `collect_business_info()` 新增 `pdf_dir` / `use_mineru_fallback` 参数
+- `.claude/skills/company-report/scripts/collect_data.py` — 有 `--pdf` 目录时自动传给 `collect_business_info()`
+
+**回退管线**：
+```
+新浪HTML → check_mdna_quality()
+  ├── 'pass'     → 保留 ✅
+  ├── 'fallback' → MinerU回退（详见附件/乱码）
+  └── 'empty'    → MinerU回退（空内容）
+```
+
+#### Phase E — 报告框架合并
+
+**新建文件**：
+- `xueqiu_finance/reports/analysis_core.py` (187行) — 纯分析逻辑共享模块，7个函数：
+  - `compute_trend()` — 指标趋势计算（direction/change/abs_change）
+  - `assess_level()` — 指标水平评估（阈值区间判断）
+  - `compute_cash_flow_quality()` — 净现比+自由现金流
+  - `compute_dividend_analysis()` — 平均/最新股息率
+  - `compute_peer_rank()` — 同行排名（营业收入/毛利率/ROE/净利润4维度）
+  - `compute_overall_assessment()` — 各维度评价列表
+  - `compute_dashboard()` — 顶层函数，计算完整仪表盘
+
+**重构文件**：
+- `xueqiu_finance/reports/formatter.py` — 6处方法改用analysis_core调用，消除70行重复逻辑
+- `.claude/skills/company-report/scripts/format_report.py` — 支持 `_auto_analysis` 字段，Claude分析为空时回退到预计算分析
+- `.claude/skills/company-report/scripts/collect_data.py` — 输出的 `raw_data.json` 新增 `_auto_analysis` 字段
+
+### 修改文件总览
+
+| 文件 | 操作 | 说明 |
+|------|------|------|
+| `xueqiu_finance/reports/analysis_core.py` | 新建 | 187行共享分析模块 |
+| `xueqiu_finance/reports/data_collector.py` | 修改 | CompanyReportData+_collect_shareholders |
+| `xueqiu_finance/reports/formatter.py` | 修改 | 重构为调用analysis_core+§7股东 |
+| `xueqiu_finance/collectors/business.py` | 修改 | 3个新函数+MinerU回退参数 |
+| `xueqiu_finance/collectors/eastmoney/client.py` | 未改 | 已有代码，仅被集成 |
+| `.claude/skills/company-report/skill.md` | 修改 | 全面重写 |
+| `.claude/skills/company-report/scripts/collect_data.py` | 修改 | 股东+自动分析 |
+| `.claude/skills/company-report/scripts/format_report.py` | 修改 | auto_analysis回退 |
+| `docs/SPEC.md` | 修改 | v2.1 |
+| `docs/spec/03-reports.md` | 修改 | 10+1框架 |
+| `docs/spec/05-skills.md` | 修改 | 5Phase流程 |
+| `docs/PLAN.md` | 修改 | v2.1方向 |
+| `docs/TASK.md` | 修改 | Phase A-F |
+
+### 阶段六：审核修复
+
+审核发现 P1问题1项（股东格式化重复）+ P2问题5项（trend方向误判/types边界校验/梯队逻辑不一致/指标键名不匹配/format_report.py无sys.path），全部修复。
+
+| 问题 | 严重度 | 修复 |
+|------|--------|------|
+| 股东格式化代码重复 | P1 | 提取到formatter.py模块级函数，format_report.py导入使用 |
+| compute_trend方向误判 | P2 | change=None时返回"未知" |
+| assess_level边界校验 | P2 | 增加thresholds/labels长度校验 |
+| 同比值类型异常（3处） | P2 | `yoy is not None` → `isinstance(yoy, (int,float))` |
+| 梯队逻辑不一致 | P2 | 直接使用compute_peer_rank的tier值 |
+| 指标键名不匹配 | P2 | 新增`_get_metric`支持带/不带单位键名双查找 |
+| format_report.py无sys.path | P2 | 添加PROJECT_ROOT路径插入 |
+
+### 阶段七：端到端测试
+
+用海螺水泥(600585) `--years 3 --skip-peers` 测试通过：
+
+**采集步骤**（6步全部通过）：
+1. 公司概览 ✅
+2. 财务指标 ✅（3年完整）
+3. MD&A业务信息 ✅（2024/2025有数据，2023缺失已知问题）
+4. 分红数据 ✅（3年记录）
+5. **股东数据 ✅（新）**（实控人+前十大3家+机构持仓4类+股东户数10期）
+6. 行业数据 ✅（--skip-peers跳过）
+
+**自动分析验证**：
+- 趋势分析：10项指标方向全部正确 ✅
+- 现金流质量：3年净现比1.93/2.4/2.5，均>1 ✅
+- 综合评价：盈利能力一般/营收下滑/财务稳健/现金流健康 ✅
+
+**报告生成**：
+- §1-§7 全部正常输出 ✅
+- §3 业务分析自动回退生效（无Claude分析时显示趋势摘要）✅
+- §6 综合评价自动回退生效 ✅
+- §7 控股股东完整展示 ✅
+
+### 修改文件总览
+
+| 文件 | 操作 | 行数 |
+|------|------|------|
+| `xueqiu_finance/reports/analysis_core.py` | **新建** | ~370行（含_get_metric） |
+| `xueqiu_finance/reports/data_collector.py` | 修改 | +~15行 |
+| `xueqiu_finance/reports/formatter.py` | 修改 | 重构为调用analysis_core+新增format_shareholder_section |
+| `xueqiu_finance/collectors/business.py` | 修改 | +3函数(check_mdna_quality/find_pdf_for_year/extract_mdna_via_mineru) |
+| `.claude/skills/company-report/skill.md` | 修改 | 全面重写 |
+| `.claude/skills/company-report/scripts/collect_data.py` | 修改 | +股东数据+_auto_analysis |
+| `.claude/skills/company-report/scripts/format_report.py` | 修改 | +sys.path+auto_analysis回退+删除重复 |
+| `docs/SPEC.md` | 修改 | v2.1 |
+| `docs/spec/03-reports.md` | 修改 | 10+1框架 |
+| `docs/spec/05-skills.md` | 修改 | 5Phase流程 |
+| `docs/PLAN.md` | 修改 | v2.1方向 |
+| `docs/TASK.md` | 修改 | Phase状态更新 |
+
+---
+
+## 20260625-01 行业公司获取修复 — screener API参数+indicator解析+stockList API
+
+**问题**: 行业公司获取功能两个关键bug导致所有可比公司财务指标为null，且screener API返回空数据。
+
+### 修复内容
+
+1. **screener API参数名错误**（根本原因）
+   - 错误: `category=cn&indCode=S6101`
+   - 正确: `market=CN&ind_code=S6101`（通过浏览器DevTools抓包验证）
+   - 雪球网页版用 `market`（非 `category`）和 `ind_code`（下划线，非驼峰 `indCode`）
+
+2. **`_extract_indicator` 方法缺失**
+   - `IndustryPeers` 调用 `self._extract_indicator()` 12次但方法从未定义
+   - 新增方法处理 `[value, change_rate]` 数组格式（indicator API返回值已从标量变为2元素数组）
+   - 复用已有 `_safe_float` 方法
+
+3. **`XueqiuSignedClient` 便捷方法**
+   - 新增 `get_quote()`、`get_indicator()`、`get_income()`
+   - 新增 `get_industry_stock_list()` — 最简路径，传股票代码自动识别行业
+   - 重构 `_fetch_single_peer_signed` 使用便捷方法
+
+4. **子行业合并**
+   - `_find_xueqiu_ind_code` → `_find_xueqiu_ind_codes`（返回列表而非单个编码）
+   - 同行业key下多个子行业编码合并取公司（如银行=国有+股份+城商+农商=42家）
+
+5. **`industry/stockList` API集成**（新发现）
+   - URL: `xueqiu.com/stock/industry/stockList.json?code=SH600585&type=1&size=100`
+   - 浏览器抓包发现，只需传股票代码，自动识别行业
+   - 返回含A股+港股（银行53家 vs screener 42家）
+   - 设为 `_fetch_xueqiu_signed_peers` 第一优先路径
+
+### 验证结果
+
+| 行业 | 代码 | screener | stockList | 状态 |
+|------|------|----------|-----------|------|
+| 水泥 | S6101 | 24家 | 24家(A股) | ✅ |
+| 银行 | S4802-S4806 | 42家 | 53家(34A股+19港股) | ✅ |
+| 白酒 | S3405 | 10家 | 98家(食品饮料板块) | ✅ |
+| 钢铁 | S2303-S2305 | 多家 | 多家 | ✅ |
+
+所有6个财务指标（revenue, net_profit, gross_margin, net_margin, roe, debt_ratio）均有非零值。
+
+### 修改文件
+
+- `xueqiu_finance/collectors/xueqiu_signed_client.py` — screener参数修复 + get_industry_stock_list + 便捷方法
+- `xueqiu_finance/reports/industry_peers.py` — _extract_indicator + _find_xueqiu_ind_codes + 三路径回退
+
+### 关键发现
+
+- `same_industry` API返回403，不可用
+- screener API是精确获取细分行业公司的途径，参数必须用 `market=CN&ind_code=`
+- `industry/stockList` 是最简路径，自动识别行业，但返回板块级公司（可能太宽）
+- Cookie登录态有效（uid=4774554225，过期~2026-07-25）
+
 | 20260617-04 | 2026-06-17 | word坐标法表格提取集成（Step 1.5） | [#20260617-04](#20260617-04-word坐标法表格提取集成step-15) |
 | 20260617-03 | 2026-06-17 | pdfplumber财务报表根因分析 + word坐标法原型 | [#20260617-03](#20260617-03-pdfplumber财务报表根因分析--word坐标法原型) |
 | 20260617-02 | 2026-06-17 | PDF资料提取改进 Step 1 - 配置体系实现 | [#20260617-02](#20260617-02-pdf资料提取改进-step-1---配置体系实现) |
@@ -39,6 +549,672 @@
 | 20260608-01 | 2026-06-08 | 东方财富客户端实现 | [#20260608-01](#20260608-01-东方财富客户端实现) |
 | 20260607-01 | 2026-06-07 | 指标配置系统实现 | [#20260607-01](#20260607-01-指标配置系统实现) |
 | 20260606-01 | 2026-06-06 | 报告生成器实现 | [#20260606-01](#20260606-01-报告生成器实现) |
+
+---
+
+## 20260624-03: 可比公司获取重构 — 雪球签名+AKShare回退
+
+**日期**: 2026-06-24
+**关联**: industry_peers.py 可比公司获取功能重构
+
+### 背景
+industry_peers.py 仅水泥行业有硬编码peers，其他行业依赖雪球same_industry API（返回403），无回退数据源。
+
+### 调研发现
+- 雪球API需要md5__1038签名参数（阿里云WAF反爬），签名算法已有逆向实现（xueqiu_nx项目）
+- 雪球行业列表API返回134个细分行业，已验证可用
+- AKShare申万行业分类31个一级行业，无需登录但粒度较粗
+- 东方财富API网络不稳定
+
+### 改动
+1. **新建 `xueqiu_signer.py`** — 纯Python签名算法（LZSS压缩+SHA256+XOR编码），从JS 1:1翻译
+2. **新建 `xueqiu_signed_client.py`** — 签名HTTP客户端（Cookie+WAF+JWT验证+行业API封装）
+3. **重构 `industry_peers.py`** — 三级回退（硬编码→雪球签名API→AKShare），18个雪球编码映射+30个AKShare名称映射
+4. **修改 `settings.py`** — 新增XUEQIU_SIGNER_CONFIG和AKSHARE_FALLBACK配置
+
+### 验证结果
+- ✅ 签名算法参数名md5__1038与JS一致
+- ✅ 行业列表API返回134个行业
+- ✅ Quote API签名请求正常（海螺水泥）
+- ✅ 硬编码水泥路径：6家可比公司市值正常
+
+### 遗留问题
+- indicator字段格式变化（值→[值,变化率]数组，roe→avg_roe等），`_extract_indicator`方法待添加
+- Cookie登录态不完整（uid=-1），选股器和same_industry API返回空
+- 东方财富API网络不稳定，AKShare回退需稳定网络
+
+---
+
+## 20260624-02: company-report skill 端到端测试 + 运行时bug修复
+
+**日期**: 2026-06-24
+**关联**: 重构后首次端到端验证
+
+### 发现的Bug
+
+| Bug | 原因 | 修复 |
+|-----|------|------|
+| `collect_financial_metrics` 报错 `'dict' object has no attribute 'name'` | `financial.py` 调用 `client.fetch()` 返回 `dict`（RawData），但代码用 `data.name` 访问属性（需 FinancialData 对象） | 改为 `client.fetch_financial()` |
+| `collect_business_info` 报错 `got an unexpected keyword argument 'page_type'` | `business.py:36` 传 `page_type='ndbg'`，但 `SinaBulletinFetcher.get_announcement_list()` 签名参数名为 `report_type` | `page_type` → `report_type` |
+| `collect_peers` 不传 `--industry` 时返回空 | 雪球 `stock/quote.json` 不返回 `industry` 字段，自动行业识别失败 | 增加公司名称关键词推断回退方案 |
+
+### 修复文件
+
+| 文件 | 变更 |
+|------|------|
+| `xueqiu_finance/collectors/financial.py` | `client.fetch()` → `client.fetch_financial()`（2处） |
+| `xueqiu_finance/collectors/business.py` | `page_type='ndbg'` → `report_type='ndbg'` |
+| `xueqiu_finance/reports/industry_peers.py` | `get_industry_name()` 增加策略2：通过雪球财务API获取公司名→名称关键词匹配行业；新增 `_get_company_name_from_xueqiu()`、`_infer_industry_from_name()`、`_NAME_INDUSTRY_MAP`（9个行业）；`_match_industry_key()` 支持直接匹配行业key |
+
+### 遗留问题（未解决）
+
+| 问题 | 说明 |
+|------|------|
+| peers 可比公司指标为null | `_fetch_single_peer` 中 indicator API 字段名可能变化，营收/ROE等返回null |
+| 2024年MD&A缺失 | 新浪财经2024年公告页面可能无数据，需排查或增加回退数据源 |
+
+### 端到端验证结果
+
+以 `600585`（海螺水泥）2年数据测试：
+
+| 数据源 | 状态 | 备注 |
+|--------|------|------|
+| 公司概览 | ✅ 完整 | 市值、PE、PB等 |
+| 财务指标 | ✅ 完整 | 2024+2025两年，11个指标+自由现金流 |
+| 业务信息 | ⚠️ 部分 | 2025年MD&A丰富，2024年缺失（新浪无该年公告页） |
+| 分红送转 | ✅ 完整 | 2年数据 |
+| 可比公司 | ⚠️ 需传 `--industry` | 自动识别行业名失败 |
+
+---
+
+## 20260624-01: Step 5 配置收尾 — MinerU配置接入+表格分类统一+YAML精简
+
+**日期**: 2026-06-24
+**关联**: REFACTOR_PLAN.md Step 5
+
+### 变更内容
+
+| 子任务 | 变更 |
+|--------|------|
+| **5a: MinerU配置接入** | `pdf_config.py` _DEFAULTS扩展9个mineru键(2→11)，新增`get_mineru_config()`；`mineru_extractor.py` 删除5个硬编码常量，添加`_cfg()`读取配置，`_submit_task/_poll_result/_split_page_range`从@staticmethod改为@classmethod |
+| **5c: YAML精简** | `pdf_extraction.yaml` 从~360行精简到~210行，删除与_DEFAULTS完全相同的keywords/patterns/thresholds/engines部分，仅保留annual_report和prospectus的chapters+table_classification |
+| **5b: 统一表格分类器** | 新建`table_classifier.py`，`classify_table()`从YAML读取分类规则；更新3个提取器委托到统一分类器；调整"资产负债"/"现金流量"规则添加required_context |
+
+### 修改文件
+
+| 文件 | 变更 |
+|------|------|
+| `xueqiu_finance/config/pdf_config.py` | _DEFAULTS mineru扩展2→11键，新增get_mineru_config() |
+| `xueqiu_finance/config/pdf_extraction.yaml` | 精简~150行，添加required_context |
+| `xueqiu_finance/collectors/reports/mineru_extractor.py` | 配置驱动替代硬编码常量 |
+| `xueqiu_finance/collectors/reports/table_classifier.py` | **新文件** 统一分类器 |
+| `xueqiu_finance/collectors/reports/mdna_extractor.py` | _classify_table委托到统一分类器 |
+| `xueqiu_finance/collectors/reports/web_extractor.py` | _classify_table两阶段：统一分类+前缀映射 |
+| `xueqiu_finance/collectors/reports/__init__.py` | 新增classify_table导出 |
+
+### 验证
+
+- 365 passed, 3 skipped（基线361，+4新增测试）
+- `python -c "import xueqiu_finance"` 正常
+- `PDFExtractionConfig.get_mineru_config()` 返回11键字典
+- YAML精简后 `_deep_merge` 正确补回默认值
+- `classify_table()` 返回中文类型名，required_context约束生效
+
+### 子代理审核修复（2026-06-24）
+
+独立审核发现3个严重+2个中等问题，全部修复：
+
+| 问题 | 严重度 | 修复 |
+|------|--------|------|
+| S1: web_extractor FINANCIAL_KEYWORDS回归 | 严重 | 增加'其他'兜底回退逻辑 |
+| S2: 营业收入误分类为产品收入成本 | 严重 | 产品收入成本映射中增加FINANCIAL_KEYWORDS检查 |
+| S3: 损益单独出现语义回归 | 严重 | YAML损益规则拆分为两条：[损益]无约束 + [利润]+required_context:[项目] |
+| M2: 成本分析缺原材料/燃料关键词 | 中等 | YAML成本分析keywords加入'原材料'/'燃料' |
+| L1: classify_table类型注解 | 轻微 | headers/rows改为Optional[list] |
+| L3: TableInfo docstring | 轻微 | 更新为'YAML分类规则定义的中文类型名' |
+| A1: MinerU未传递结构化信息 | 建议 | _classify_table增加headers/rows参数 |
+
+---
+
+## 20260623-04: Step 4 通用化重构 — pdf_extractor.py拆分+PdfExtractor基类
+
+> 日期: 2026-06-23 | 状态: ✅ 完成
+
+**背景**: 3126行 God Class `AnnualReportExtractor` 混合了通用PDF提取能力和年报特化逻辑。按用户要求做**通用化重构**，将通用能力提取为 `PdfExtractor` 基类。
+
+### 完成事项
+
+1. **备份原始文件** → `_archive/xueqiu_finance/collectors/reports/pdf_extractor.py.bak`
+2. **创建 `pdf_table_parser.py`** (155行) — TableDataParser 独立类搬移
+3. **创建 `pdf_table_plumber.py`** (756行) — pdfplumber表格提取类 + 26个纯函数（从原@staticmethod提取）
+4. **创建 `pdf_table_words.py`** (1124行) — word坐标法提取类 + 18个纯函数
+5. **创建 `pdf_extractor_base.py`** (437行) — 通用 `PdfExtractor` 基类：
+   - 生命周期管理（open/close/page_count）
+   - TOC解析（支持自定义正则和排除模式）
+   - 页面搜索（find_pages_by_keywords等，无业务假设）
+   - 表格提取（委托到 PlumberTableExtractor/WordCoordTableExtractor）
+6. **创建 `pdf_annual_report.py`** (355行) — `AnnualReportExtractor(PdfExtractor)`：
+   - 年报特化：CHAPTER_KEYWORDS, STATEMENT_CORE_ITEMS
+   - find_statement_pages（审计/政策排除）
+   - extract_financial_statement, extract_main_business_tables
+7. **重写 `pdf_extractor.py`** (26行) — 门面重导出，向后兼容
+8. **更新 `__init__.py`** — 新增 PdfExtractor, PlumberTableExtractor, WordCoordTableExtractor 导出
+
+### 验证
+
+- `from pdf_extractor import AnnualReportExtractor, TableDataParser, PdfExtractor` ✅
+- `AnnualReportExtractor` 继承 `PdfExtractor` ✅
+- pytest: 361 passed, 3 skipped ✅
+- 所有公开方法签名不变 ✅
+
+### 关键设计决策
+
+- **通用层 vs 年报层分离**: PdfExtractor 零业务假设，AnnualReportExtractor 继承添加年报特化
+- **纯函数化**: 26个@staticmethod提取为模块级函数，不再挂在类上
+- **TOC可扩展**: locate_chapter_pages(toc_patterns=...) 支持自定义正则
+- **find_chapter可扩展**: keyword_map=... 支持自定义关键词映射
+
+---
+
+## 20260623-03: 重构 Steps 1-3 — bug修复+死代码清理+collect_data拆分
+
+> 日期: 2026-06-23 | 状态: ✅ 完成
+
+**背景**: 基于 REFACTOR_PLAN.md + REFACTOR_STRUCTURE_PLAN.md + AUDIT_REPORT.md 三文档整合的重构计划
+
+### 完成事项
+
+1. **修复 PDF 运行时 bug**
+   - Bug A: collect_data.py logger 未定义 → 添加 `import logging; logger = logging.getLogger(__name__)`
+   - Bug B: TableInfo 字段名不匹配 → `t.title/t.headers/t.rows` 改为 `t.header/t.data` + 用索引构造 title
+   - **影响**: `--pdf` 参数之前运行必报 NameError/AttributeError，现在可正常使用
+
+2. **更新 skill.md**
+   - 全面重写，添加 --pdf/--pdf-chapters/--pdf-mineru 参数说明
+   - 添加数据源对比表（PDF vs 新浪财经）
+   - 添加 business_pdf 数据格式说明
+
+3. **清理死代码和空壳模块**
+   - 移到 `_archive/xueqiu_finance/`：base.py, pdf_collector.py, sina_collector.py, cache.py, indicators/, api/, processing/, utils/, reports/formats/, skills/, models/report.py, mappings/, config/indicators/, config/templates/
+   - 同步修改 __init__.py：移除死代码导出，精简 docstring
+
+4. **拆分 collect_data.py**（904行 → 178行 + 4个模块）
+   - `collectors/utils.py`（42行）：normalize_symbol, cache_path, is_cache_valid
+   - `collectors/financial.py`（158行）：collect_financial_metrics, collect_company_overview, collect_dividend, collect_peers
+   - `collectors/business.py`（272行）：collect_business_info, extract_business_chapter, collect_pdf_business_data
+   - `collectors/validation.py`（329行）：validate_data_quality + 按数据源拆分子函数
+   - Phase 3.4: data_collector.py 和 company.py 添加注释明确两条路径关系
+
+### 验证
+- 166 核心测试通过
+- 所有模块导入正常
+- PDF参数可用（bug已修复）
+
+### 待办
+- Step 4: 拆分 pdf_extractor.py（3127行 God Class → 门面 + 5子模块）
+- Step 5: MinerU 配置接入 + 表格分类统一 + 配置精简
+
+---
+
+## 20260623-02: Phase 2.3/2.4 PDF业务数据采集 — 高层接口+命令行集成
+
+> 日期: 2026-06-23 | 状态: ✅ 完成
+
+### 背景
+
+Phase 2.1 (TOC章节定位) 和 2.2 (MinerU集成) 已完成，需要将两者组合为高层接口并集成到采集脚本中。
+
+### 完成内容
+
+1. **`extract_business_chapter()`** — PDF业务章节提取高层接口
+   - 组合 `locate_chapter_pages()` → `find_chapter()` → pdfplumber文本提取 → 可选MinerU回退
+   - 返回统一格式 `{chapter, pages, text, tables, source}`
+   - 所有配置项（默认章节、质量阈值）从 `PDFExtractionConfig` 读取，无硬编码
+
+2. **`collect_pdf_business_data()`** — PDF业务数据采集函数
+   - 遍历年度PDF，提取指定章节，按 `{章节名: {年份: 内容}}` 聚合
+   - 默认章节从配置读取，支持自定义章节列表
+   - PDF文件查找：`{pdf_dir}/{stock_id}_*.pdf`，从文件名提取年份
+
+3. **`--pdf` / `--pdf-chapters` / `--pdf-mineru`** 命令行参数
+   - `--pdf <目录>` 启用PDF业务数据补充采集，结果存入 `result['business_pdf']`
+   - `--pdf-chapters` 逗号分隔自定义章节列表
+   - `--pdf-mineru` 启用MinerU API回退
+
+4. **数据质量校验** — 新增 `business_pdf` 数据源校验
+   - 状态: `skipped`(未启用) / `ok` / `partial` / `missing`
+   - 不影响综合判定（PDF是可选补充源）
+
+5. **配置** — `pdf_extraction.yaml` 新增 `engines.pdfplumber.business_extraction` 节
+   - `text_quality_threshold: 500` — pdfplumber文本低于此字符数视为质量不佳
+   - `default_chapter: "管理层讨论与分析"` — 默认提取的章节
+
+### 修改文件
+
+| 文件 | 修改 |
+|------|------|
+| `.claude/skills/company-report/scripts/collect_data.py` | 新增2函数 + 3参数 + 质量校验更新 |
+| `xueqiu_finance/config/pdf_extraction.yaml` | 新增 business_extraction 配置 |
+| `xueqiu_finance/config/pdf_config.py` | 新增 `get_business_extraction_config()` |
+
+---
+
+## 20260623-01: SPEC.md v2.0 重构 — 总分结构 + 分册
+
+> 日期: 2026-06-23
+> 阶段: Phase 3 清理与文档
+
+### 背景
+
+原 SPEC.md（v1.0, 2026-06-12）存在严重问题：
+- 过于庞大（~1460行），一次读入消耗大量上下文
+- 严重过时 — 8个主要章节从未实现（API/Processing/Utils/Formats/CLI/模板系统/Skills YAML/Trend分析）
+- 11处实现与定义不同
+- 项目已转向"以报告生成为核心"，但 SPEC 仍描述"6层架构平台"
+- 无实际约束力，每次决策都绕过 SPEC
+
+### 完成项
+
+1. **重写 SPEC.md 为总纲（~200行）**
+   - 项目定位：以报告生成为核心，而非数据分析平台
+   - 架构总览：4层（Skills→报告→采集→存储），而非6层
+   - 设计原则5条：反映已确立的方向
+   - 两条报告路径说明（Skill路径=主要，库路径=次要）
+   - 分册索引
+   - "不做什么"清单：不做分析引擎、不做CLI、不做模板系统
+
+2. **创建6个分册**
+   - `spec/01-collectors.md` — 采集器接口、注册表、各数据源说明
+   - `spec/02-storage.md` — 存储分层、FileStore、StorageManager
+   - `spec/03-reports.md` — 报告生成流程、两条路径、核心类
+   - `spec/04-pdf-extraction.md` — PDF提取引擎、MinerU、TOC定位
+   - `spec/05-skills.md` — Skill定义规范、company-report详解
+   - `spec/06-config.md` — 配置文件清单、YAML规范
+
+3. **更新文档引用**
+   - CLAUDE.md 文档索引更新
+   - DOCS_GUIDE.md 文档清单和关系图更新
+
+### 关键决策
+
+1. **总分结构** — 总纲~200行可快速阅读，分册按需查看
+2. **写实际而非理想** — 只描述"系统现在是什么"，不描述"未来应该是什么"
+3. **删除过时内容** — API层、处理层、趋势分析器、模板系统、CLI、Skills YAML
+4. **v1.0归档** — 原文保留在git历史中，不再维护
+
+### 修改文件
+
+- `docs/SPEC.md` — 重写为总纲
+- `docs/spec/01-collectors.md` — 新建
+- `docs/spec/02-storage.md` — 新建
+- `docs/spec/03-reports.md` — 新建
+- `docs/spec/04-pdf-extraction.md` — 新建
+- `docs/spec/05-skills.md` — 新建
+- `docs/spec/06-config.md` — 新建
+- `docs/DOCS_GUIDE.md` — 更新文档清单
+- `CLAUDE.md` — 更新文档索引
+
+---
+
+## 20260622-05: Phase 2.2 MinerU集成模块 + 综合测试
+
+> 日期: 2026-06-22
+
+**完成项**:
+1. MinerU Agent API综合测试（5家公司，12次提取，219个表格）
+   - 文本段落、标题结构：完整准确
+   - 财务报表（资产负债表/利润表）：数据精确验证
+   - 业务数据表（分行业/分产品/产能/成本分析）：完整提取
+   - 目录结构/标题层级：保留良好
+2. 创建独立脚本 `scripts/mineru_extract.py`
+   - CLI命令：extract / parse-tables / batch / info
+   - 缓存机制（PDF hash + 页范围）
+   - 分批处理（自动拆分>20页的范围）
+   - 表格分类（financial/business/other）
+3. 创建集成模块 `xueqiu_finance/collectors/reports/mineru_extractor.py`
+   - `MinerUExtractor` 类，封装submit/poll/download全流程
+   - `extract_pages()`: 指定页范围提取
+   - `extract_chapter()`: 命名章节提取（自动分批）
+   - `parse_tables()`: HTML表格→结构化数据
+   - `extract_and_analyze()`: 一步到位
+4. 集成验证：AnnualReportExtractor定位章节 → MinerUExtractor提取内容
+
+**测试结果**:
+- 海螺水泥：8-9个表格/20页，财务数据精确
+- 贵州茅台：33个表格/20页，营收数据精确匹配
+- 宁德时代：27个表格/20页，产能/分产品等业务数据完整
+- 招商银行/中国石化：均成功提取
+- 表格分类优先级修复：business > financial > other
+
+**API限制**:
+- MinerU Agent API: ≤20页/次, ≤10MB, 无需Token
+- >10MB的PDF需要先分页拆分再提取
+
+**修改文件**:
+- `xueqiu_finance/collectors/reports/mineru_extractor.py`（新文件）
+- `xueqiu_finance/collectors/reports/__init__.py`（添加MinerUExporter）
+- `scripts/mineru_extract.py`（新文件，独立CLI脚本）
+- `scripts/test_mineru_comprehensive.py`（新文件，测试脚本）
+- `data/mineru_batch_config.json`（批量配置示例）
+
+---
+
+## 20260622-04: Phase 2.1 TOC章节定位方法实现 + 子代理审核
+
+> 日期: 2026-06-22
+> 阶段: 重构 Phase 2
+> 修改文件: xueqiu_finance/collectors/reports/pdf_extractor.py
+
+### 完成项
+
+1. **实现 `locate_chapter_pages()`**: 解析PDF目录页，返回 `{章节名: (起始页, 结束页)}`（0-based）
+2. **实现 `find_chapter()`**: 按关键词模糊查找章节，支持"财务报告"匹配"按中国会计准则编制的财务报表"
+3. **支持3种目录格式**: 第X节（最常见）、中文数字+顿号（海螺水泥）、页码前置（招商银行）
+4. **自动检测页码偏移**: 搜索章节标题实际位置，计算TOC逻辑页码与PDF物理页码的偏移
+5. **支持"第X部分"格式变体**: 正则扩展 `[章节]` → `(?:[章节部]|部分)`
+
+### 验证结果
+
+6家公司 × 2年度 = 12份PDF，关键章节起始页全部验证正确 ✅
+
+| 公司 | 2024 | 2023 |
+|------|------|------|
+| 海螺水泥 | ✅ | ✅ |
+| 贵州茅台 | ✅ | ✅ |
+| 宁德时代 | ✅ | ✅ |
+| 比亚迪 | ✅ | ✅ |
+| 招商银行 | ✅ | ✅ |
+| 中芯国际 | ✅ | ✅ |
+
+### 子代理审核修复
+
+| 问题 | 严重度 | 修复 |
+|------|--------|------|
+| 页码偏移未处理 | **高** | 新增 `_detect_page_offset()` 自动检测 |
+| 不支持"第X部分"格式 | 中 | 正则扩展 |
+| `_CN_NUM` 未使用 | 低 | 添加预留注释 |
+| `_find_toc_pages` 重复计算 | 低 | 合并章节计数逻辑 |
+| 正则中 `…` 重复 | 低 | 去重 |
+
+---
+
+## 20260622-03: Phase 1 Skill修复 — 硬编码年份+公司概览+运行级缓存+子代理审核
+
+> 日期: 2026-06-22
+> 阶段: 重构 Phase 1
+> 修改文件: collect_data.py, format_report.py, skill.md
+
+### 完成项
+
+1. **[P0] 修复硬编码年份**: `range(2025 - years + 1, 2026)` → `range(current_year - years + 1, current_year + 1)`，使用 `date.today().year` 动态计算
+2. **[P0] 修复 industry 参数**: 确认已在前次会话修复（`extractor.extract(ann_id, industry=industry)`）
+3. **[P1] 丰富公司概览数据**: 新增 `collect_company_overview()` 函数，使用东方财富 `EastMoneyClient.fetch_quote()` 获取市值、股价、PE/PB等实时行情数据；更新 `format_report.py` 渲染概览信息
+4. **[P1] 添加运行级缓存**: 新增 `--cache-hours` 参数（默认24小时），缓存有效时跳过重复采集
+
+### 审核发现与修复
+
+子代理独立审核发现6个问题：
+
+| 问题 | 严重度 | 修复 |
+|------|--------|------|
+| Announcement dataclass 使用 `.get()` 方法 | **高** | 改为属性访问 `a.year`、`ann.ann_id` |
+| range 生成 years+1 个元素 | 中 | 调整为 `range(current_year - years + 1, current_year + 1)` |
+| 变量作用域脆弱性 | 低 | 前置初始化 `mdna_years_found` 等变量 |
+| pe_static 死代码 | 低 | 移除 `pe_static`、`52wk_high`、`52wk_low` 字段 |
+| 空 dict 与缺失键无法区分 | 低 | `result.get('overview')` 区分 None 和 {} |
+| --cache-hours 未在 skill.md 记录 | 低 | 命令行模板添加参数 |
+
+二次审核通过。
+
+---
+
+## 20260622-02: 重构计划制定 — 以报告生成为核心
+
+> 日期: 2026-06-22
+> 阶段: 项目重构
+
+### 背景
+
+基于20260622-01审视发现的"方向性偏差"，用户明确了项目核心方向：
+1. 财务报表提取不是紧迫任务，可从雪球/东方财富API获取
+2. PDF提取应聚焦业务类数据（战略、产品、竞争优劣势、财报附注）
+3. PDF提取流程应先定位章节/页码，再选择工具，必要时用MinerU
+4. 项目核心是生成报告，流程应固化为skills
+
+### 制定的重构计划
+
+详见 [REFACTOR_PLAN.md](REFACTOR_PLAN.md)
+
+#### 核心原则
+- **报告生成为核心** — 所有工作以"生成更好的报告"为目标
+- **PDF提取聚焦业务数据** — 不是财务报表
+- **不过度工程** — 不建空壳架构，不造抽象基类
+- **增量交付** — 每步都产出可工作的系统
+
+#### 四个Phase
+1. **Phase 1: 修复现有Skill** — 硬编码年份、公司概览、industry死代码、缓存
+2. **Phase 2: PDF业务数据提取** — TOC章节定位、MinerU集成、skill集成
+3. **Phase 3: 清理与文档** — 空壳模块、indicators重导出、PLAN/SPEC更新
+4. **Phase 4: Skill改进（按需）** — skill.md更新、未来skill
+
+### 修改文件
+
+- `docs/REFACTOR_PLAN.md` — **新建**，重构计划主文档
+- `docs/TASK.md` — 更新为按Phase组织的任务清单
+- `docs/next.md` — 更新衔接信息
+- `docs/HISTORY.md` — 新增本条记录
+
+### 待办
+
+- 新会话开始执行Phase 1（修复现有Skill）
+
+---
+
+## 20260622-01: 项目全面审视 — PDF提取模块方向性偏差分析
+
+> 日期: 2026-06-22
+> 阶段: 全项目审视
+
+### 背景
+
+用户提出项目"跑偏了"，特别是PDF提取模块缺乏通用性、可配置性、灵活性。本次对整个项目进行全面审视。
+
+### 发现的核心问题
+
+#### 1. PDF提取器：把"通用提取器"做成了"年报专用提取器"
+
+`pdf_extractor.py` 2800行，`AnnualReportExtractor` 一个类2600行，承担6+职责（God Class）。
+
+**硬编码业务逻辑清单**（不能通过YAML配置修改）：
+
+| 类别 | 位置 | 硬编码内容 |
+|------|------|-----------|
+| 验证关键词 | 行276, 行336 | 两套 `core_items` 字典：报表类型→验证关键词映射 |
+| 续表项目 | 行179-183 | 利润表续表项目列表（"其他综合收益"等7项） |
+| 续表标记 | 行169 | 续表正则 `续[表）)]|（续）|\(续\)` |
+| 审计排除 | 行249 | 审计报告关键词（4项） |
+| 会计政策排除 | 行320-322 | 会计政策关键词（9项） |
+| 公司名称 | 行1451-1452 | 公司后缀（"股份有限公司"等3项） |
+| 独立项目 | 行2037-2043 | 行合并保护关键词（20+项） |
+| 页脚过滤 | 行2126-2128 | 页脚关键词（10项，YAML只配3项） |
+| 括号修饰语 | 行1863-1865 | 括号修饰语正则模式 |
+| 续行后缀 | 行2118 | 续行合并后缀正则 |
+| 数值阈值 | 行175, 行272 | `>= 3`、`>= 5` 等判断阈值 |
+| 默认列名 | 行2608-2611 | `'项目'`、`'附注'` 默认列名 |
+
+**YAML配置形同虚设**：`pdf_extraction.yaml` 只外置了关键词列表，真正决定行为的验证规则、合并规则、过滤规则仍硬编码。如 `table_footer` YAML配3个关键词，代码里实际用10个。
+
+#### 2. 打地鼠模式
+
+6/19~6/21连续3天修特定公司问题（比亚迪5列、宁德时代续表、中芯国际页面定位），每修一个加一段特化逻辑，又引入新问题。修了7个bug又新增4个未解决问题。
+
+#### 3. 项目整体问题
+
+- **PLAN.md严重过时** — 标记Phase 2/4"未开始"，实际已实现
+- **空壳模块** — `api/`、`processing/`、`skills/`、`utils/`、`reports/formats/` 全是空壳
+- **indicators/ 目录冗余** — 只是 `analysis/` 的重导出
+- **SPEC.md设计与实现偏离** — SPEC定义了清晰分层架构，但PDF提取器把采集层和业务逻辑层混在一起
+
+### 建议的重构方向
+
+**核心思路：把"业务知识"从"提取引擎"中剥离出来**
+
+```
+当前架构（耦合）:
+  AnnualReportExtractor = PDF解析 + 年报业务逻辑 + 财务报表验证
+
+目标架构（分层）:
+  1. PDFTableExtractor    — 通用PDF表格提取引擎（不知道什么是"利润表"）
+  2. StatementConfig      — 财务报表配置（YAML驱动，定义每种报表的验证规则、核心项目、续表标记）
+  3. AnnualReportPipeline — 年报提取流水线（组合1+2，编排提取流程）
+```
+
+好处：
+- 新增报表类型 → 改YAML，不改代码
+- 新增公司特化规则 → 改YAML，不改代码
+- PDF引擎bug → 只改引擎层，不影响业务逻辑
+- 其他文档类型（招股书、半年报）→ 复用引擎，换配置
+
+### 修改文件
+
+- `docs/next.md` — 更新审视结论和待办事项
+- `docs/TASK.md` — 更新任务清单
+- `docs/HISTORY.md` — 新增本条记录
+
+### 待决事项
+
+- 等用户确认重构方向后再制定详细重构计划
+
+---
+
+## 20260621-04: PDF复杂排版修复 — 页面验证+投影密度法+多级标题+续表
+
+> 日期: 2026-06-21
+> 分析文档: [docs/pdf_complex_layout_analysis.md](pdf_complex_layout_analysis.md)
+
+### 修改文件
+
+- `xueqiu_finance/collectors/reports/pdf_extractor.py` — 主要修改
+
+### 完成的修复
+
+#### P1: 改进列边界检测算法（垂直投影密度法）
+- ✅ 新增 `_detect_boundaries_by_projection()` 方法：基于垂直投影密度的列边界检测
+- ✅ 新增 `_detect_boundaries_by_gap_clustering()` 方法：原间隙聚类法重构为独立方法
+- ✅ 新增 `_merge_close_boundaries()` 方法：合并距离过近的列边界
+- ✅ 改进 `_detect_column_boundaries()` 策略：间隙聚类法优先，投影密度法仅在检测到过多/过少列时修正
+- ✅ 改进 `extract_financial_statement()`：3列报表也可接受（如宁德时代"项目/期末余额/期初余额"结构）
+
+#### P1: 改进 find_statement_pages 页面搜索验证
+- ✅ 新增 `_validate_statement_page()` 方法：验证页面是否是真正的财务报表页面
+  - 排除审计报告页面
+  - 排除会计政策/会计估计章节页面
+  - 检查核心项目存在性
+  - 放宽数值数据匹配：支持无小数点的千分位数字（如"303,511,993"）
+- ✅ 新增 `_is_policy_page()` 方法：判断页面是否是会计政策章节
+  - 核心项目列表优化：只用最具唯一性的项目（如"资产总计"、"营业利润"），排除一般性项目（如"销售费用"）
+  - 识别调整表特征（"调整前"/"调整金额"/"调整后"三列结构）
+
+#### P2: 改进表头检测（多级标题跳过）
+- ✅ 新增 `_is_multi_level_title()` 静态方法：识别多级标题行
+  - 支持章节标题："二、财务报表"
+  - 支持数字编号标题："1、合并资产负债表"
+  - 支持括号编号标题："（一）合并利润表"
+  - 支持单位说明："财务附注中报表的单位为：千元"
+  - 支持报表名（无"项目"关键词）
+- ✅ 改进 `_detect_word_header_end()`：跳过多级标题行后找核心表头行
+
+#### P2: 改进续表扩展逻辑
+- ✅ 改进 `_is_header_row()`：编号前缀行（如"八、其他综合收益"）有数值数据时不被误判为表头行
+- ✅ 改进续表扩展：增加利润表特有项目识别（"其他综合收益"、"综合收益总额"等）
+- ✅ 改进续表扩展：遇到其他报表标题但当前页有数据时，仍包含该页（但停止进一步扩展）
+
+### 测试结果
+
+| 公司 | 报表 | 改进前 | 改进后 |
+|------|------|--------|--------|
+| 海螺水泥 | 资产负债表 | ✅ 4列57行 | ✅ 4列57行（不回归）|
+| 海螺水泥 | 利润表 | ✅ 4列41行 | ✅ 4列64行 |
+| 海螺水泥 | 现金流量表 | ✅ 4列41行 | ✅ 4列41行 |
+| 比亚迪 | 资产负债表 | ❌ 4列30行 | ✅ 4列30行(2/3) |
+| 比亚迪 | 利润表 | ❌ 5列14行 | ❌ 5列14行(未修复) |
+| 比亚迪 | 现金流量表 | ⚠️ 4列26行 | ✅ 4列26行 |
+| 宁德时代 | 资产负债表 | ❌ 9列32行 | ⚠️ 3列22行 |
+| 宁德时代 | 利润表 | ❌ 错误页面 | ⚠️ 3列20行(页面正确) |
+| 中芯国际 | 资产负债表 | ⚠️ 5列30行 | ✅ 5列69行(2/3) |
+| 中芯国际 | 利润表 | ❌ 4列24行(内容错误) | ✅ 3列48行(3/3) |
+| 中芯国际 | 现金流量表 | ⚠️ 4列28行 | ✅ 4列28行 |
+
+- pytest: 4/4 passed ✅
+
+### 未解决的问题
+
+1. **比亚迪利润表5列** — "附注"和"附注七"被分成两列，投影密度法修正未触发
+2. **宁德时代续表不完整** — 资产负债表只提取1页（22行），利润表只提取1页（20行）
+3. **宁德时代现金流量表9列** — 页面搜索找到利润表续页（含"合并现金流量表"标题），而非真正的现金流量表
+4. **比亚迪资产负债表列名含标题** — 多级标题跳过未在所有场景生效
+
+---
+
+## 20260621-03: PDF复杂排版分析 — 比亚迪/宁德时代/中芯国际表格特点
+
+**日期**: 2026-06-21
+**阶段**: Phase 2 → PDF提取改进 — 复杂排版PDF分析
+
+### 背景
+
+上次会话(20260621-02)发现比亚迪/宁德时代/中芯国际的PDF提取效果不佳，本次会话对3家公司的PDF进行截图和word坐标分析，总结表格特点，找出根因并制定修复方案。
+
+### 工作内容
+
+#### 1. PDF截图（17张）
+- 比亚迪: p141-p145(资产负债表+利润表), p148(现金流量表) — 6张
+- 宁德时代: p113-p116(资产负债表), p118-p119(利润表) — 5张
+- 中芯国际: p116(资产负债表), p119(利润表), p121-p122(现金流量表) — 4张
+
+#### 2. Word坐标数据分析
+- 提取3家公司关键页面的word坐标数据
+- 分析列边界检测失败原因
+
+#### 3. 提取器实际运行结果对比
+- 比亚迪2024: 资产负债表30行x4列(列名含标题), 利润表14行x5列(未合并续页)
+- 宁德时代2024: 资产负债表32行x9列(列对齐失败), 利润表4行(提取到错误页面)
+- 中芯国际2024: 资产负债表30行x5列, 利润表/现金流量表提取到错误页面
+
+### 根因分析
+
+#### 根因A：列边界检测算法对特殊排版适应性不足
+- **宁德时代**: 大量空值行(银行专属项目)导致间隙位置不稳定 → 9列
+- **中芯国际**: 附注"七、1"和数值间隙被误判为列边界 → 5列
+- **比亚迪利润表**: "一、"和"营业收入"间隙被误判 → 5列
+
+#### 根因B：`find_statement_pages`关键词搜索不够精确
+- 会计政策章节也包含"合并利润表"等关键词
+- 导致宁德时代/中芯国际提取到错误页面
+
+#### 根因C：表头检测未处理多级标题
+- 比亚迪表头有4级："二、财务报表" → "单位：千元" → "1、合并资产负债表" → "资产 附注七..."
+- 当前只跳过第1级，第2、3级被合并到列名中
+
+#### 根因D：续表扩展逻辑不完善
+- 比亚迪利润表p145续页不含"续表"标记
+- 首行"八、其他综合收益"被误判为表头行
+
+### 修复方案
+
+| 优先级 | 问题 | 修复方案 |
+|--------|------|----------|
+| P1 | 列边界检测失败 | 垂直投影密度法 + 财务报表列结构约束 |
+| P1 | 页面搜索不精确 | 页面验证（核心项目检查+会计政策排除） |
+| P2 | 多级标题未跳过 | 识别"X、报表名"、"单位：千元"等标题行 |
+| P2 | 续表扩展失败 | 识别利润表特有项目作为续表信号 |
+
+### 产出
+
+- `docs/pdf_complex_layout_analysis.md` — 详细分析文档（含截图、坐标数据、根因、方案）
+- `data/screenshots/` — 17张PDF截图
+- `docs/next.md` — 更新待办事项
+- `docs/TASK.md` — 更新问题记录
 
 ---
 
@@ -1956,6 +3132,26 @@
 - ReportFormatter 报告格式化器
 - 支持 Markdown/PDF/DOCX 输出
 - 支持多数据源整合
+
+---
+
+## 20260715-01 项目全面审视：数据存储+MD&A拆分+PDF生成+规整清理
+
+**审视主题**（4大方向）:
+
+1. **数据存储三层分层**: 发现 `data/`（根目录）与 `xueqiu_finance/data/` 两套目录并行，前者为 skill 实际写入位置但组织扁平混乱，后者为 StorageManager 设计目标但未充分使用。建议统一到 `data/{raw,intermediate,reports}/` 三层，文件命名采纳 `{symbol}_{year}_{type}.{ext}` 模式。Markdown 作为中间文本格式完全合适，不需要换成其他格式。
+
+2. **MD&A 章节拆分+跨年合并+子代理分析**: `mdna_extractor.py` 已有 L1/L2/L3 regex 章节识别，可扩展 `split_by_sections()` 方法。建议流程：单年MD&A → 按章节目录拆分为子章节 → 按章节名跨年合并 → 每个合并文档交子代理独立分析 → 汇总到报告 §3。需要章节标题归一化映射表处理不同公司/年份的标题差异。
+
+3. **PDF 报告生成**: `md_to_pdf.py` 在 `000408/` 和 `688270/` 两份重复（90%相同代码），应合并为 `scripts/md_to_pdf.py`（参数化路径+自动解析标题）。评估 WeasyPrint → HTML → PDF 方案作为 reportlab 的替代，减少手写解析代码。
+
+4. **规整与清理**: 根目录散落 CSV/PDF/XLSX、debug 文件混入报告目录、MinerU 缓存三处分散、`FILES.md` 严重过时（描述的是 2026-06-12 重构前状态）。
+
+**参考项目**:
+- `E:\onedrive\eastmoney-spider` — 东方财富 API 文档（可用于修复股吧 URL）
+- `E:\onedrive\xueqiu_nx` — 雪球 WAF 逆向+API 分级策略
+
+**修改文件**: `docs/next.md`, `docs/TASK.md`, `docs/HISTORY.md`
 
 ---
 

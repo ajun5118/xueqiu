@@ -7,6 +7,99 @@ from datetime import date
 from typing import Optional, List, Dict, Any
 
 from xueqiu_finance.reports.data_collector import CompanyReportData
+from xueqiu_finance.reports.analysis_core import (
+    compute_trend,
+    assess_level,
+    compute_cash_flow_quality,
+    compute_dividend_analysis,
+    compute_peer_rank,
+    compute_overall_assessment,
+)
+
+
+def format_shareholder_section(sh: dict) -> str:
+    """格式化控股股东章节（模块级函数，供库路径和Skill路径共用）
+
+    Args:
+        sh: 股东数据字典（ShareholderData.to_dict() 输出）
+
+    Returns:
+        Markdown 格式的控股股东章节文本，无数据时返回 '*暂无股东数据*'
+    """
+    if not sh or 'error' in sh:
+        return '*暂无股东数据*'
+
+    lines = []
+
+    # 7.1 实际控制人
+    actual_controller = sh.get('actual_controller', '')
+    if actual_controller:
+        lines.append('### 7.1 实际控制人')
+        lines.append(f'- **实际控制人**：{actual_controller}')
+        lines.append('')
+
+    # 7.2 前十大股东
+    top10 = sh.get('top10', [])
+    if top10:
+        lines.append('### 7.2 前十大股东')
+        lines.append('')
+        lines.append('| 排名 | 股东名称 | 持股数(万股) | 占总股本比(%) | 增减 | 股份类型 |')
+        lines.append('|------|----------|-------------|---------------|------|----------|')
+        for h in top10[:10]:
+            rank = h.get('排名', '')
+            name = h.get('股东名称', '')
+            shares = h.get('持股数(万股)')
+            ratio = h.get('占总股本比(%)')
+            change = h.get('增减', '')
+            stype = h.get('股份类型', '')
+            shares_str = f'{shares:,.2f}' if isinstance(shares, (int, float)) else '-'
+            ratio_str = f'{ratio:.2f}' if isinstance(ratio, (int, float)) else '-'
+            change_str = str(change) if change else '-'
+            lines.append(f'| {rank} | {name} | {shares_str} | {ratio_str} | {change_str} | {stype} |')
+        lines.append('')
+
+    # 7.3 机构持仓
+    institutional = sh.get('institutional', [])
+    if institutional:
+        lines.append('### 7.3 机构持仓')
+        lines.append('')
+        lines.append('| 机构类型 | 机构数量 | 持有流通股(万股) | 占流通股比(%) | 占总股本比(%) |')
+        lines.append('|----------|----------|-----------------|---------------|---------------|')
+        for inst in institutional:
+            org_type = inst.get('机构类型', '')
+            count = inst.get('机构数量')
+            shares = inst.get('持有流通股(万股)')
+            free_ratio = inst.get('占流通股比(%)')
+            total_ratio = inst.get('占总股本比(%)')
+            count_str = f'{count:.0f}' if isinstance(count, (int, float)) else '-'
+            shares_str = f'{shares:,.2f}' if isinstance(shares, (int, float)) else '-'
+            free_str = f'{free_ratio:.2f}' if isinstance(free_ratio, (int, float)) else '-'
+            total_str = f'{total_ratio:.2f}' if isinstance(total_ratio, (int, float)) else '-'
+            lines.append(f'| {org_type} | {count_str} | {shares_str} | {free_str} | {total_str} |')
+        lines.append('')
+
+    # 7.4 股东户数变化
+    holder_count = sh.get('holder_count', [])
+    if holder_count:
+        lines.append('### 7.4 股东户数变化')
+        lines.append('')
+        lines.append('| 报告期 | 股东户数 | 户数增减比(%) | 户均持股数 | 户均持股市值 | 筹码集中度 |')
+        lines.append('|--------|----------|---------------|------------|--------------|------------|')
+        for hc in holder_count:
+            period = hc.get('报告期', '')
+            total = hc.get('股东户数')
+            ratio = hc.get('户数增减比(%)')
+            avg_shares = hc.get('户均持股数')
+            avg_amt = hc.get('户均持股市值')
+            focus = hc.get('筹码集中度', '')
+            total_str = f'{total:.0f}' if isinstance(total, (int, float)) else '-'
+            ratio_str = f'{ratio:.2f}' if isinstance(ratio, (int, float)) else '-'
+            avg_shares_str = f'{avg_shares:,.2f}' if isinstance(avg_shares, (int, float)) else '-'
+            avg_amt_str = f'{avg_amt:,.2f}' if isinstance(avg_amt, (int, float)) else '-'
+            lines.append(f'| {period} | {total_str} | {ratio_str} | {avg_shares_str} | {avg_amt_str} | {focus} |')
+        lines.append('')
+
+    return '\n'.join(lines)
 
 
 class ReportFormatter:
@@ -79,6 +172,12 @@ class ReportFormatter:
         self._format_assessment(lines, d)
         lines.append('')
 
+        # 七、控股股东
+        lines.append('## 七、控股股东')
+        lines.append('')
+        self._format_shareholder(lines, d)
+        lines.append('')
+
         # 附录：数据来源
         lines.append('---')
         lines.append('')
@@ -90,6 +189,7 @@ class ReportFormatter:
                 'business': '业务信息',
                 'product': '产品数据',
                 'dividend': '分红数据',
+                'shareholder': '股东数据',
                 'peers': '可比公司',
             }
             label = label_map.get(key, key)
@@ -223,7 +323,7 @@ class ReportFormatter:
                             value = s.get('值', '')
                             unit = s.get('单位', '')
                             yoy = s.get('同比%', '')
-                            yoy_str = f'，同比{yoy:+.2f}%' if yoy is not None else ''
+                            yoy_str = f'，同比{yoy:+.2f}%' if isinstance(yoy, (int, float)) else ''
                             lines.append(f'- {product}：{value}{unit}{yoy_str}')
                         lines.append('')
 
@@ -236,7 +336,7 @@ class ReportFormatter:
                             value = r.get('值', '')
                             unit = r.get('单位', '')
                             yoy = r.get('同比%', '')
-                            yoy_str = f'，同比{yoy:+.2f}%' if yoy is not None else ''
+                            yoy_str = f'，同比{yoy:+.2f}%' if isinstance(yoy, (int, float)) else ''
                             lines.append(f'- {indicator}：{value}{unit}{yoy_str}')
                         lines.append('')
 
@@ -248,7 +348,7 @@ class ReportFormatter:
                             product = m.get('产品', '')
                             margin = m.get('毛利率', '')
                             yoy_pp = m.get('同比变动百分点', '')
-                            yoy_str = f'，同比变动{yoy_pp:+.2f}个百分点' if yoy_pp is not None else ''
+                            yoy_str = f'，同比变动{yoy_pp:+.2f}个百分点' if isinstance(yoy_pp, (int, float)) else ''
                             lines.append(f'- {product}：{margin}%{yoy_str}')
                         lines.append('')
 
@@ -417,49 +517,26 @@ class ReportFormatter:
             lines.append('*数据不足，无法分析*')
             return
 
-        # 找到目标公司在可比公司中的排名
-        stock_id = re.sub(r'[^0-9]', '', d.symbol)
-        target_peer = None
-        for p in peers:
-            if re.sub(r'[^0-9]', '', p.get('股票代码', '')) == stock_id:
-                target_peer = p
-                break
-
-        if not target_peer:
+        rank_info = compute_peer_rank(peers, d.symbol)
+        if not rank_info:
             lines.append(f'{d.symbol} 在可比公司中未找到匹配数据。')
             return
 
-        name = target_peer.get('公司简称', d.symbol)
-
-        # 按营业收入排名
-        all_revenue = [(p.get('公司简称', ''), p.get('营业收入(亿元)', 0) or 0) for p in peers]
-        all_revenue.sort(key=lambda x: x[1], reverse=True)
-        rank = next((i + 1 for i, (n, _) in enumerate(all_revenue) if n == name), len(all_revenue))
-
-        # 按毛利率排名
-        all_margin = [(p.get('公司简称', ''), p.get('毛利率(%)', 0) or 0) for p in peers]
-        all_margin.sort(key=lambda x: x[1], reverse=True)
-        margin_rank = next((i + 1 for i, (n, _) in enumerate(all_margin) if n == name), len(all_margin))
-
-        total = len(peers)
+        name = rank_info.get('target_name', d.symbol)
+        total = rank_info.get('total', 0)
+        rev_rank = rank_info.get('rank_by_revenue', {})
+        margin_rank = rank_info.get('rank_by_margin', {})
 
         lines.append(f'**{name}** 在同行业可比公司中：')
-        lines.append(f'- 营业收入排名第 {rank}/{total}，')
-        if rank <= total // 3:
-            lines[-1] += '处于行业第一梯队'
-        elif rank <= total * 2 // 3:
-            lines[-1] += '处于行业中游水平'
-        else:
-            lines[-1] += '处于行业下游水平'
 
-        lines.append(f'- 毛利率排名第 {margin_rank}/{total}，')
-        target_margin = target_peer.get('毛利率(%)', 0) or 0
-        if margin_rank <= total // 3:
-            lines[-1] += '盈利能力领先'
-        elif target_margin > 0:
-            lines[-1] += '盈利能力中等'
-        else:
-            lines[-1] += '盈利数据待确认'
+        if rev_rank:
+            r = rev_rank.get('rank', '?')
+            lines.append(f'- 营业收入排名第 {r}/{total}，{rev_rank.get("tier", "")}')
+
+        if margin_rank:
+            r = margin_rank.get('rank', '?')
+            tier = margin_rank.get('tier', '')
+            lines.append(f'- 毛利率排名第 {r}/{total}，{tier}')
 
         # 分析特点
         competitiveness = d.business_info.get('核心竞争力', '') if isinstance(d.business_info, dict) else ''
@@ -470,6 +547,12 @@ class ReportFormatter:
             points = [p.strip() for p in competitiveness.split('\n') if p.strip() and len(p.strip()) > 10][:3]
             for point in points:
                 lines.append(f'- {point[:100]}')
+
+    def _format_shareholder(self, lines: list, d: CompanyReportData):
+        """格式化控股股东章节（委托到共享模块函数）"""
+        sh = d.shareholder_data if d.shareholder_data else {}
+        text = format_shareholder_section(sh)
+        lines.append(text)
 
     def _format_assessment(self, lines: list, d: CompanyReportData):
         """格式化综合评价章节"""
@@ -523,42 +606,29 @@ class ReportFormatter:
         profit = metrics.get('归母净利润(亿元)', {})
 
         # 净现比分析
-        for y in years[-3:]:
-            o = ocf.get(y)
-            p = profit.get(y)
-            if o is not None and p is not None and p > 0:
-                ratio = o / p
-                quality = '优秀' if ratio >= 1.0 else ('良好' if ratio >= 0.7 else '需关注')
-                lines.append(f'- {y}年净现比（经营现金流/净利润）：{ratio:.2f}，{quality}')
-
-        # 自由现金流
-        for y in years[-3:]:
-            f = fcf.get(y)
-            if f is not None:
-                status = '充裕' if f > 0 else '为负'
-                lines.append(f'- {y}年自由现金流：{f:.2f}亿元，{status}')
+        cash_flow_results = compute_cash_flow_quality(ocf, profit, fcf, years)
+        for item in cash_flow_results:
+            y = item['year']
+            if 'net_cash_ratio' in item:
+                lines.append(f'- {y}年净现比（经营现金流/净利润）：{item["net_cash_ratio"]:.2f}，{item["quality"]}')
+            if 'fcf' in item:
+                lines.append(f'- {y}年自由现金流：{item["fcf"]:.2f}亿元，{item["fcf_status"]}')
         lines.append('')
 
         # 6.5 分红回报
         lines.append('### 6.5 分红回报')
         lines.append('')
-        if d.dividend_data:
-            # 连续分红年数
-            div_years = len(d.dividend_data)
-            # 平均股息率
-            yields = [r.get('股息率(%)') for r in d.dividend_data if r.get('股息率(%)') is not None]
-            avg_yield = sum(yields) / len(yields) if yields else 0
-            # 最新股息率
-            latest_yield = d.dividend_data[0].get('股息率(%)') if d.dividend_data else None
-
-            lines.append(f'- 近{div_years}年分红次数：{div_years}次')
-            if avg_yield:
-                lines.append(f'- 平均股息率：{avg_yield:.2f}%')
-            if latest_yield:
-                lines.append(f'- 最新股息率：{latest_yield:.2f}%')
-            if avg_yield >= 3:
+        div = compute_dividend_analysis(d.dividend_data)
+        if div.get('years', 0) > 0:
+            lines.append(f'- 近{div["years"]}年分红次数：{div["years"]}次')
+            if div.get('avg_yield'):
+                lines.append(f'- 平均股息率：{div["avg_yield"]:.2f}%')
+            if div.get('latest_yield'):
+                lines.append(f'- 最新股息率：{div["latest_yield"]:.2f}%')
+            level = div.get('level', '')
+            if level == '丰厚':
                 lines.append('- 分红回报较为丰厚')
-            elif avg_yield >= 1:
+            elif level == '适中':
                 lines.append('- 分红回报适中')
             else:
                 lines.append('- 分红回报偏低')
@@ -574,23 +644,18 @@ class ReportFormatter:
     def _assess_trend(self, lines: list, name: str, values: Dict[str, Optional[float]],
                       years: List[str], unit: str, higher_better: bool = True):
         """评估指标趋势"""
-        if not values:
+        trend = compute_trend(values, years)
+        if trend.get('latest') is None:
             return
 
-        latest = values.get(years[-1])
-        if latest is None:
-            return
-
-        if len(years) >= 2:
-            prev = values.get(years[-2])
-            if prev is not None:
-                change = latest - prev
-                direction = '上升' if change > 0 else ('下降' if change < 0 else '持平')
-                abs_change = abs(change)
-                lines.append(f'- {name}：{latest:.2f}{unit}，同比{direction}{abs_change:.2f}{unit}')
-                return
-
-        lines.append(f'- {name}：{latest:.2f}{unit}')
+        latest = trend['latest']
+        change = trend.get('change')
+        if change is not None:
+            direction = trend['direction']
+            abs_change = trend['abs_change']
+            lines.append(f'- {name}：{latest:.2f}{unit}，同比{direction}{abs_change:.2f}{unit}')
+        else:
+            lines.append(f'- {name}：{latest:.2f}{unit}')
 
     def _assess_level(self, lines: list, name: str, values: Dict[str, Optional[float]],
                       year: str, unit: str, thresholds: List[float], labels: List[str]):
@@ -599,13 +664,7 @@ class ReportFormatter:
         if val is None:
             return
 
-        if val >= thresholds[0]:
-            level = labels[0]
-        elif val >= thresholds[1]:
-            level = labels[1]
-        else:
-            level = labels[2]
-
+        level = assess_level(val, thresholds, labels)
         lines.append(f'- {name}：{val:.2f}{unit}，水平{level}')
 
     def _overall_assessment(self, lines: list, d: CompanyReportData):
@@ -615,62 +674,12 @@ class ReportFormatter:
         if not metrics or not years:
             return
 
-        latest = years[-1]
         name = metrics.get('公司名称', d.symbol)
 
-        # 收集各维度评价
-        assessments = []
-
-        # 盈利能力
-        roe = metrics.get('ROE(%)', {}).get(latest)
-        gross_margin = metrics.get('毛利率(%)', {}).get(latest)
-        if roe is not None and gross_margin is not None:
-            if roe >= 15 and gross_margin >= 30:
-                assessments.append('盈利能力优秀')
-            elif roe >= 10 and gross_margin >= 20:
-                assessments.append('盈利能力良好')
-            else:
-                assessments.append('盈利能力一般')
-
-        # 成长能力
-        rev_growth = metrics.get('营收增长率(%)', {}).get(latest)
-        profit_growth = metrics.get('净利润增长率(%)', {}).get(latest)
-        if rev_growth is not None:
-            if rev_growth > 10:
-                assessments.append('成长性较好')
-            elif rev_growth > 0:
-                assessments.append('增长放缓')
-            else:
-                assessments.append('营收下滑')
-
-        # 财务健康
-        debt = metrics.get('资产负债率(%)', {}).get(latest)
-        if debt is not None:
-            if debt <= 40:
-                assessments.append('财务稳健')
-            elif debt <= 60:
-                assessments.append('负债适中')
-            else:
-                assessments.append('负债偏高')
-
-        # 现金流
-        ocf = metrics.get('经营活动净现金流(亿元)', {}).get(latest)
-        fcf = metrics.get('自由现金流(亿元)', {}).get(latest)
-        profit = metrics.get('归母净利润(亿元)', {}).get(latest)
-        if ocf is not None and profit is not None and profit > 0:
-            if ocf / profit >= 1.0:
-                assessments.append('现金流健康')
-            else:
-                assessments.append('现金流需关注')
-
-        # 分红
-        if d.dividend_data:
-            yields = [r.get('股息率(%)') for r in d.dividend_data if r.get('股息率(%)') is not None]
-            if yields and sum(yields) / len(yields) >= 2:
-                assessments.append('分红回报良好')
+        assessments = compute_overall_assessment(metrics, years, d.dividend_data)
 
         # 汇总
-        if assessments:
+        if assessments and assessments != ['数据不足']:
             lines.append(f'**{name}** 综合评价：' + '，'.join(assessments) + '。')
         else:
             lines.append(f'**{name}** 数据不足，无法做出综合评价。')

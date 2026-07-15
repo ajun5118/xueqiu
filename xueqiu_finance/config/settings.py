@@ -2,6 +2,16 @@
 from pathlib import Path
 import os
 
+# 从 .env 文件加载环境变量（如果存在）
+_env_file = Path(__file__).resolve().parent.parent.parent / '.env'
+if _env_file.exists():
+    with open(_env_file, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                key, value = line.split('=', 1)
+                os.environ.setdefault(key.strip(), value.strip())
+
 API_URLS = {
     'income': 'https://stock.xueqiu.com/v5/stock/finance/cn/income.json',
     'cash_flow': 'https://stock.xueqiu.com/v5/stock/finance/cn/cash_flow.json',
@@ -35,6 +45,19 @@ ORG_TYPE_DISPLAY = {
 DATA_TYPES = ['income', 'balance', 'cash_flow', 'indicator', 'business', 'special']
 
 REQUEST_DELAY = 1.0
+
+# 雪球签名配置（md5__1038 签名参数）
+XUEQIU_SIGNER_CONFIG = {
+    'cookie_file': 'E:/onedrive/xueqiu_nx/md5__1038_generator/.xueqiu_cookies.txt',
+    'secret_key': '28d1692735',
+    'use_signer': True,  # 是否启用签名（签名失败时自动回退到AKShare）
+}
+
+# AKShare回退配置
+AKSHARE_FALLBACK = {
+    'enabled': True,
+    'request_delay': 1.0,
+}
 
 BASE_DIR = Path(__file__).parent
 MAPPINGS_DIR = BASE_DIR / 'mappings'
