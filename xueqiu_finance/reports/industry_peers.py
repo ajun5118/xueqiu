@@ -203,6 +203,8 @@ class IndustryPeers:
         self._peers: List[PeerCompany] = []
         self._industry_name: str = ''
         self._signed_client = None  # 雪球签名客户端（懒加载）
+        self._source: str = ''      # 实际命中的数据源（供报告标注）
+        self._error: str = ''       # 失败原因（所有源均失败时）
 
     # ─── Cookie管理（简单cookie，用于非签名请求） ───
 
@@ -748,11 +750,15 @@ class IndustryPeers:
                                  top_n: int) -> List[PeerCompany]:
         """获取可比公司核心财务指标
 
-        优先通过雪球indicator API，失败时尝试签名客户端。
+        多源回退链（每级失败记录 _source/_error）：
+        1. 雪球 indicator API（签名客户端，最全）
+        2. 雪球简单 cookie 方式
+        3. 东方财富 push2 行情 + datacenter 指标（雪球不可用时）
+        4. 已研究报告库提取（data/reports/*/raw_data.json）
         """
         peers = []
 
-        # 先尝试签名客户端（批量获取更高效）
+        # 源1: 雪球签名客户端
         signed_client = self._get_signed_client()
         if signed_client and signed_client.is_available:
             for code in peer_codes[:top_n + 2]:
@@ -763,8 +769,12 @@ class IndustryPeers:
                     time.sleep(0.3)
                 except Exception:
                     continue
+            if peers:
+                self._source = '雪球签名API'
+                peers.sort(key=lambda p: p.market_cap, reverse=True)
+                return peers[:top_n + 1]
 
-        # 签名客户端失败，回退到简单cookie方式
+        # 源2: 雪球简单cookie方式
         if not peers:
             self._ensure_cookie()
             for code in peer_codes[:top_n + 2]:
@@ -775,8 +785,135 @@ class IndustryPeers:
                     time.sleep(0.3)
                 except Exception:
                     continue
+            if peers:
+                self._source = '雪球(简单cookie)'
+                peers.sort(key=lambda p: p.market_cap, reverse=True)
+                return peers[:top_n + 1]
 
-        # 按市值降序排列，取top_n + 1（含自身）
+        # 源3: 东方财富 push2 行情 + datacenter 指标（雪球不可用时的回退）
+        if not peers:
+            peers = self._fetch_peers_from_eastmoney(peer_codes, top_n)
+            if peers:
+                self._source = '东方财富(push2+datacenter)'
+                return peers
+
+        # 源4: 已研究报告库提取
+        if not peers:
+            peers = self._fetch_peers_from_report_library(peer_codes, top_n)
+            if peers:
+                self._source = '已研究报告库'
+                return peers
+
+        if not peers:
+            self._source = ''
+            self._error = '所有数据源均未获取到可比公司财务数据'
+        return peers
+
+    def _fetch_peers_from_eastmoney(self, peer_codes: List[str],
+                                     top_n: int) -> List[PeerCompany]:
+        """东方财富回退：push2 行情(市值/PE/PB) + datacenter 指标(营收/净利/ROE)
+
+        雪球不可用时使用。push2 单股请求带重试退避（见 eastmoney/utils），
+        datacenter v1 开放端点取财务指标（无反爬）。
+        """
+        try:
+            from xueqiu_finance.collectors.eastmoney.client import EastMoneyClient
+            em = EastMoneyClient()
+        except Exception as e:
+            self._error = f'东方财富客户端初始化失败: {e}'
+            return []
+
+        peers = []
+        for code in peer_codes[:top_n + 2]:
+            try:
+                # 行情：push2 stock/get（带重试退避）
+                quote = em.fetch_quote(code)
+                if not quote or not quote.name:
+                    continue
+                # 指标：datacenter（v1 开放端点回退已内置）
+                indicators = em.fetch_indicators(code, count=1)
+                ind = indicators.records[0] if indicators and indicators.records else {}
+
+                def _f(d, *keys):
+                    for k in keys:
+                        v = d.get(k)
+                        if v not in (None, '', '--'):
+                            try:
+                                return float(v)
+                            except (ValueError, TypeError):
+                                continue
+                    return 0.0
+
+                peers.append(PeerCompany(
+                    symbol=code, name=quote.name,
+                    market_cap=round(quote.market_cap / 1e8, 2) if quote.market_cap else 0,
+                    revenue=round(_f(ind, 'TOTAL_OPERATE_INCOME') / 1e8, 2),
+                    net_profit=round(_f(ind, 'PARENT_NETPROFIT') / 1e8, 2),
+                    gross_margin=_f(ind, 'XSMLL'),
+                    roe=_f(ind, 'WEIGHTAVG_ROE'),
+                    pe_ttm=quote.pe_dynamic or 0,
+                    pb=quote.pb or 0,
+                ))
+                time.sleep(1.0)  # 避免触发 push2 限流
+            except Exception as e:
+                logger.info(f'东方财富获取 {code} 失败: {e}')
+                continue
+
+        peers.sort(key=lambda p: p.market_cap, reverse=True)
+        return peers[:top_n + 1]
+
+    def _fetch_peers_from_report_library(self, peer_codes: List[str],
+                                          top_n: int) -> List[PeerCompany]:
+        """已研究报告库回退：从 data/reports/*/raw_data.json 提取同行业标的财务
+
+        紫光国微采集时验证可行：复旦微/臻镭/铖昌等已研究标的的财务可从报告提取。
+        """
+        reports_dir = Path('data/reports')
+        if not reports_dir.exists():
+            self._error = '报告库目录不存在(data/reports)'
+            return []
+
+        # 建立 stock_id → report raw_data 路径 映射
+        report_map = {}
+        for rd in reports_dir.iterdir():
+            raw = rd / 'raw_data.json'
+            if raw.exists():
+                report_map[rd.name] = raw
+
+        peers = []
+        for code in peer_codes[:top_n + 2]:
+            stock_id = self._normalize_code(code)
+            raw_path = report_map.get(stock_id)
+            if not raw_path:
+                continue
+            try:
+                data = json.loads(raw_path.read_text(encoding='utf-8'))
+                fin = data.get('financial', {})
+                metrics = fin.get('metrics', {})
+                years = sorted(fin.get('years', []), reverse=True)
+                latest = years[0] if years else ''
+                overview = data.get('overview', {})
+
+                def _latest(metric_name):
+                    vals = metrics.get(metric_name, {})
+                    return vals.get(latest) if latest else None
+
+                name = overview.get('name') or data.get('name', '')
+                peers.append(PeerCompany(
+                    symbol=code, name=name,
+                    market_cap=round(overview.get('market_cap', 0) or 0, 2),
+                    revenue=_latest('营业收入') or 0,
+                    net_profit=_latest('归母净利润') or 0,
+                    gross_margin=_latest('毛利率') or 0,
+                    net_margin=_latest('净利率') or 0,
+                    roe=_latest('ROE') or 0,
+                    pe_ttm=overview.get('pe_ttm') or overview.get('pe_dynamic') or 0,
+                    pb=overview.get('pb') or 0,
+                ))
+            except Exception as e:
+                logger.info(f'报告库提取 {stock_id} 失败: {e}')
+                continue
+
         peers.sort(key=lambda p: p.market_cap, reverse=True)
         return peers[:top_n + 1]
 

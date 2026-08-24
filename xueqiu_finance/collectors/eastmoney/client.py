@@ -33,8 +33,8 @@ from .models import (
 )
 from .utils import (
     normalize_code, to_em_code, to_secid, to_secucode,
-    CacheManager, request_datacenter_sec, request_push2_list,
-    request_push2_stock, request_kline, request_emweb,
+    CacheManager, request_datacenter_sec, request_datacenter_with_fallback,
+    request_push2_list, request_push2_stock, request_kline, request_emweb,
     safe_float,
 )
 
@@ -313,8 +313,8 @@ class EastMoneyClient(DataCollector):
                 date_type=DATE_TYPE_MAP.get(date_type, '') if date_type else ''
             )
 
-        # 请求数据
-        items = request_datacenter_sec(type_name, secucode, sty, page_size=count)
+        # 请求数据（F10 失效时自动回退 datacenter-web v1 开放端点）
+        items = request_datacenter_with_fallback(report_type, secucode, sty, page_size=count)
         if not items:
             return FinancialReport(symbol=code, name='', report_type=report_type,
                                    records=[], date_type='')
@@ -368,7 +368,7 @@ class EastMoneyClient(DataCollector):
             )
 
         # 请求
-        items = request_datacenter_sec(type_name, secucode, sty, page_size=count)
+        items = request_datacenter_with_fallback('indicator', secucode, sty, page_size=count)
         if not items:
             return IndicatorData(symbol=code, name='', records=[])
 
@@ -402,7 +402,7 @@ class EastMoneyClient(DataCollector):
                 report_type='income_ratio', records=cached.get('records', [])
             )
 
-        items = request_datacenter_sec(type_name, secucode, sty, page_size=count)
+        items = request_datacenter_with_fallback('income_ratio', secucode, sty, page_size=count)
         if not items:
             return FinancialReport(symbol=code, name='', report_type='income_ratio',
                                    records=[])
@@ -435,7 +435,7 @@ class EastMoneyClient(DataCollector):
         if cached:
             return cached
 
-        items = request_datacenter_sec(type_name, secucode, sty, page_size=count)
+        items = request_datacenter_with_fallback('dupont', secucode, sty, page_size=count)
         if not items:
             return []
 

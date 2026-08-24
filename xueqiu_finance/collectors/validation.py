@@ -25,6 +25,21 @@ def _match_key_section(section_name: str) -> list:
     return matched
 
 
+def _collect_errors(result: dict) -> dict:
+    """从采集结果汇总各步骤的失败原因（供 _data_quality.errors 输出）
+
+    读取 collect_data.py 写入的 result['_errors']，返回 {step: '分类: 消息'} 扁平字典。
+    """
+    errors = {}
+    for step, info in (result.get('_errors') or {}).items():
+        if not isinstance(info, dict):
+            continue
+        category = info.get('category', '')
+        msg = info.get('msg', '') or info.get('exception', '')
+        errors[step] = f'{category}: {msg}' if category else msg
+    return errors
+
+
 def _validate_financial(fin: dict) -> tuple[dict, list]:
     """校验财务数据，返回 (报告, 警告列表)"""
     warnings = []
@@ -55,7 +70,16 @@ def _validate_financial(fin: dict) -> tuple[dict, list]:
 
 
 def _validate_overview(overview: dict | None) -> tuple[dict, list]:
-    """校验公司概览，返回 (报告, 警告列表)"""
+    """校验公司概览，返回 (报告, 警告列表)
+
+    状态级别：
+    - missing：overview 为 None 或采集抛异常（无数据）
+    - fail：有返回结构但关键字段全 0/空（静默失败——接口返回了残缺数据，
+      非真空）。price<=0 或 name=='' 或 market_cap is None 判 fail。
+      报告 §1 估值数据将缺失，需补采，但不阻塞流程。
+    - partial：有市值但缺估值（pe/pb）
+    - ok：市值+估值齐全
+    """
     warnings = []
     overview_status = 'ok'
 
@@ -64,8 +88,21 @@ def _validate_overview(overview: dict | None) -> tuple[dict, list]:
         if overview and 'error' in overview:
             warnings.append(f"公司概览采集失败: {overview['error']}")
     elif not overview.get('market_cap'):
+        # 有结构但无市值 → 区分"全0静默失败"与"单纯缺市值"
+        price = overview.get('price')
+        name = overview.get('name', '')
+        if (price is None or (isinstance(price, (int, float)) and price <= 0)) or not name:
+            # price=0 / name='' 是接口静默失败的典型特征（限流/参数错误返回全0）
+            overview_status = 'fail'
+            warnings.append(
+                "⚠️ 公司概览静默失败：price=0/name 空/market_cap 缺失，"
+                "§1 估值数据将缺失，请补采"
+            )
+        else:
+            overview_status = 'partial'
+            warnings.append("公司概览缺少市值数据")
+    elif not (overview.get('pe_dynamic') or overview.get('pb')):
         overview_status = 'partial'
-        warnings.append("公司概览缺少市值数据")
 
     report = {
         'status': overview_status,
@@ -319,10 +356,12 @@ def validate_data_quality(result: dict, years_requested: int) -> dict:
         'overall_status': overall,
         'financial_ok': fin_status in ('ok', 'partial'),
         'overview_ok': overview_status in ('ok', 'partial'),
+        'overview_failed': overview_status == 'fail',
         'business_ok': biz_status in ('ok', 'partial'),
         'business_pdf_ok': bp_status in ('ok', 'partial', 'skipped'),
         'dividend_ok': div_status in ('ok', 'partial'),
         'peers_ok': peers_status in ('ok', 'partial'),
+        'errors': _collect_errors(result),
         'warnings': all_warnings,
     }
 

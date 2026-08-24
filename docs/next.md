@@ -1,8 +1,25 @@
 # 下次会话信息
 
-> **上次工作**: 2026-08-17 — 紫光国微(002049)全面覆盖深度研究
+> **上次工作**: 2026-08-24 — company-report skill 采集层改进（P1×4+P2×3）
 >
 > **今日完成**:
+> - ✅ 采集接口可用性改进全 7 项（来源：紫光国微踩坑记录 + xueqiu_nx WAF逆向 + eastmoney API参考）
+> - ✅ P1-1 失败原因记录：collect_data.py 7步记 `_errors`（分类限流/认证/接口失效），validation.py 汇总到 `_data_quality.errors`，控制台"⚠️ 数据源失败"段
+> - ✅ P1-2 push2 重试退避冷却（2/5/10s+连续3次60s冷却）+ datacenter-web v1 开放端点回退（F10失效时）+ `invt=2` 补齐
+> - ✅ P1-3 overview 静默失败识别：price=0/name空/market_cap None 判 `fail`（非 partial）+ ⚠️ 告警
+> - ✅ P1-4 peers 多源回退链：雪球签名→雪球简单cookie→东财push2+datacenter→已研究报告库提取，记 `_source`/`_error`
+> - ✅ P2-5 新浪旧年份 MD&A 自动触发 PDF+MinerU 回退；修正 target_years 对齐年报实际
+> - ✅ P2-6 collect_data.py UTF-8 编码统一
+> - ✅ P2-7 雪球 cookie 维护：修正路径（实际在 xueqiu_nx/.../.xueqiu_cookies.txt）+ `XueqiuCookieError` + `direct_request`（签名失败降级直连 stock.xueqiu.com）+ 启动 API 探测（查 400016）
+> - ✅ skill.md 文档同步（数据源表/反爬注意事项/采集能力表/Phase3/MD&A说明）
+> - ✅ 回退检查点 commit `4f50a8b`（改进前快照，不满意可 `git reset --hard 4f50a8b`）
+> - ✅ 雪球 cookie 刷新：auto_login_v2.js 改用魔改 Chrome（`E:/chromedownload/win/Chrome-bin/chrome.exe`），登录成功 userId=4774554225，有效期至 2026-09-10
+>
+> **关键纠正**：失败记录/TASK.md 里 cookie 路径 `E:\onedrive\附件\xueqiu_cookies.json` 是错的（不存在）；实际在 `E:/onedrive/xueqiu_nx/md5__1038_generator/.xueqiu_cookies.txt`。真实失效根因是 JWT 过期/WAF session 失效（400016）。
+>
+> **验证状态**：单元测试全过（overview fail/push2冷却/cookie异常/错误归类）；真实API验证（datacenter v1 茅台922亿/雪球直连茅台1304元）；端到端 collect_data.py 600519 跑通7步无崩溃。target_years 修复后 2021 旧年份回退待最终确认（Bash 分类器限流未跑完最后一步）。
+>
+> **前期完成 (2026-08-17)**: 紫光国微(002049)全面覆盖深度研究（report-reviewer审核通过）
 > - ✅ Phase 1 需求理解：紫光国微（半导体/特种IC军工+智能安全芯片）深度研究，用户选择全面覆盖
 > - ✅ Phase 1.5 社区线索扫描：东方财富股吧采集50帖，中报（8/14披露）/筹码分散/机构动向/存储+305%为热点，整体情绪positive但分歧大
 > - ✅ Phase 2 数据采集：财务五年完整 + MD&A 2021(MinerU补采)+2022-2025 + 2026H1中报 + peers 9家手动 + 股权结构 + 行业搜索

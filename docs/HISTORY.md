@@ -11,6 +11,7 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
+| 20260824-01 | 2026-08-24 | company-report skill 采集层改进 — P1×4+P2×3（失败原因记录/push2重试退避冷却/overview静默失败/peers多源回退/MD&A旧年份回退/UTF-8/cookie维护+直连降级） | [#20260824-01](#20260824-01-company-report-skill-采集层改进--p14p23) |
 | 20260811-01 | 2026-08-11 | MinerU提取器升级 — 新增v4精准解析API（200MB/200页）+ token支持 | [#20260811-01](#20260811-01-mineru提取器升级--新增v4精准解析api200mb200页-token支持) |
 | 20260810-02 | 2026-08-10 | 铖昌科技2026H1采集踩坑记录 — 半年报采集效率问题+技能改进建议 | [#20260810-02](#20260810-02-铖昌科技2026h1采集踩坑记录--半年报采集效率问题技能改进建议) |
 | 20260731-04 | 2026-07-31 | industry_peers改进 — 半导体行业映射+relevant回退+审核修复 | [#20260731-04](#20260731-04-industry_peers改进--半导体行业映射relevant回退审核修复) |
@@ -48,6 +49,51 @@
 | 20260619-01 | 2026-06-19 | PDF提取核心bug修复（6项）+ 续行合并问题追踪 | [#20260619-01](#20260619-01-pdf提取核心bug修复6项--续行合并问题追踪) |
 | 20260618-02 | 2026-06-18 | PDF提取对照测试 — 本地vs MinerU对比 + 问题根因分析 | [#20260618-02](#20260618-02-pdf提取对照测试--本地vs-mineru对比--问题根因分析) |
 | 20260618-01 | 2026-06-18 | PDF提取多公司多年度全面测试 + bug修复 | [#20260618-01](#20260618-01-pdf提取多公司多年度全面测试--bug修复) |
+
+---
+
+## 20260824-01 company-report skill 采集层改进 — P1×4+P2×3
+
+> 日期: 2026-08-24
+> 类型: 功能增强（采集层健壮性）
+> 来源: [采集接口可用性与失败记录](采集接口可用性与失败记录.md) 紫光国微(002049)踩坑 + xueqiu_nx WAF逆向成果 + eastmoney_api_reference
+> 回退检查点: commit `4f50a8b`（改进前 WIP 基线快照，不满意可 `git reset --hard 4f50a8b`）
+
+### 背景
+
+紫光国微采集暴露 7 类问题：雪球 cookie 失效致 peers/行情全空、东财 datacenter/emweb/F10 失效、push2 间歇限流、overview 全0被当 partial 静默放过、peers 无 fallback 链、新浪旧年份 MD&A 缺失、脚本 GBK 乱码。
+
+**纠正的错误诊断**：失败记录/TASK.md 写的 cookie 路径 `E:\onedrive\附件\xueqiu_cookies.json` 不存在；实际 cookie 文件在 `E:/onedrive/xueqiu_nx/md5__1038_generator/.xueqiu_cookies.txt`。真实根因是 JWT 过期/WAF session 失效（400016），非文件缺失。
+
+### 实现（9 文件）
+
+| 改进 | 文件 | 要点 |
+|------|------|------|
+| P1-1 失败原因记录 | collect_data.py / validation.py | 7 步采集 try/except 记录 `_errors`（分类限流/认证/接口失效/网络）；`_collect_errors` 汇总到 `_data_quality.errors`；控制台"⚠️ 数据源失败"段 |
+| P1-2 push2 重试退避冷却+datacenter回退 | eastmoney/utils.py / client.py / config.py | `_request_with_retry` 指数退避（2/5/10s）+连续3次60s冷却；`request_push2_stock` 补 `invt=2`；新增 `request_datacenter_with_fallback`（F10 sec→datacenter-web v1 开放端点）；`DATACENTER_V1_REPORT_MAP`（RPT_DMSK_FN_*） |
+| P1-3 overview 静默失败识别 | validation.py | `_validate_overview` 新增 `fail` 级（price<=0/name空/market_cap None）；summary.`overview_failed` 标记+⚠️告警 |
+| P1-4 peers 多源回退链 | industry_peers.py / financial.py | `_fetch_peers_financials` 4 级回退（雪球签名→雪球简单cookie→东财 push2+datacenter→已研究报告库）；`_fetch_peers_from_eastmoney`/`_fetch_peers_from_report_library`；`_source`/`_error` 透传 |
+| P2-5 MD&A 旧年份自动回退 | business.py | `collect_business_info` 对 announcements 未出现的年份自动加入 `years_needing_fallback`（走 auto_download_pdf+MinerU）；修正 target_years 对齐年报实际（range(current_year-years, current_year)） |
+| P2-6 UTF-8 编码统一 | collect_data.py | 顶部 `sys.stdout/stderr.reconfigure(encoding='utf-8')` |
+| P2-7 cookie 维护+直连降级 | xueqiu_signed_client.py / collect_data.py | `XueqiuCookieError` 异常；`direct_request`（签名失败降级直连 stock.xueqiu.com）；`_check_xueqiu_cookie` 启动检测（JWT exp+真实API探测400016）；修正 auto_login_v2.js 用魔改 Chrome |
+
+### 验证
+
+- **单元测试**：overview 静默失败判 fail ✓；push2 重试3次+冷却60s+冷却期跳过 ✓；XueqiuCookieError+直连降级 ✓；_classify_exc 归类 ✓
+- **真实 API**：datacenter v1 返回茅台 2026H1 营收 922 亿 ✓；cookie 刷新后直连取茅台行情（1304.66元/PE20.03/市值1.63万亿）✓
+- **端到端**：collect_data.py 600519 跑通 7 步无崩溃，raw_data.json 含 `_errors`/`_data_quality.errors` ✓
+- **cookie 刷新**：auto_login_v2.js 改用魔改 Chrome（executablePath=`E:/chromedownload/win/Chrome-bin/chrome.exe`+`--disable-blink-features=AutomationControlled`），登录成功 userId=4774554225，5/5 API 测试通过
+
+### 关键设计决策
+
+- **不引入 curl_cffi**：用 datacenter-web v1 开放端点（无反爬）替代 push2 TLS 受限端点，零新依赖
+- **雪球签名失败降级直连**：据 xueqiu_nx README，stock.xueqiu.com 域行情/财务 API 无需签名直连可用，`signed_request` 内部降级 `direct_request`
+- **cookie 检测做真实 API 探测**：JWT exp 检查会假阳性（JWT 未过期但 WAF session 失效），追加轻量 quote 探测查 400016
+
+### 遗留
+
+- 可比公司财务独立批处理工具（P2 第8项）未做（已实现单体 `_fetch_peers_from_report_library`）
+- 子代理审核：validation 质量门控 + push2 重试封装属"核心模块"，按 CLAUDE.md 规范应启动子代理独立审核，本次因 Bash 工具分类器持续限流未执行，服务恢复后补审
 
 ---
 

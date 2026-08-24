@@ -81,6 +81,15 @@ DATE_TYPE_MAP = {
     'q3': '004',        # 三季报
 }
 
+# datacenter-web v1 开放端点 reportName 映射（完全开放、无反爬，作 F10 datacenter_sec 失效时的回退）
+# 参考 eastmoney_api_reference.md §4.5：SECURITY_CODE 过滤，columns=ALL
+DATACENTER_V1_REPORT_MAP = {
+    'income': 'RPT_DMSK_FN_INCOME',        # 利润表
+    'balance': 'RPT_DMSK_FN_BALANCE',      # 资产负债表
+    'cashflow': 'RPT_DMSK_FN_CASHFLOW',    # 现金流量表
+    'indicator': 'RPT_LICO_FN_CPD',        # 业绩报表（主要财务指标摘要）
+}
+
 
 # ========== 市场ID ==========
 

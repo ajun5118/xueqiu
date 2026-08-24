@@ -5,12 +5,15 @@
 
 Cookie来源：
 - 默认共享 xueqiu_nx/md5__1038_generator/.xueqiu_cookies.txt
-- 可通过 auto_login_v2.js 重新登录获取
+- 可通过 auto_login_v2.js 重新登录获取（约30天有效期，过期需刷新）
 
 使用流程：
     client = XueqiuSignedClient()
     client.init()  # 加载Cookie + 获取WAF参数
     data = client.signed_request('https://stock.xueqiu.com/v5/stock/quote.json?symbol=SH600585')
+
+签名失败时自动降级：对 stock.xueqiu.com 域（行情/财务 API，无需签名直连可用），
+signed_request 内部降级为 direct_request（仅带 cookie，不带 md5__1038 签名）。
 """
 import json
 import base64
@@ -24,6 +27,18 @@ import requests
 from xueqiu_finance.collectors.xueqiu_signer import sign_url
 
 logger = logging.getLogger(__name__)
+
+
+class XueqiuCookieError(RuntimeError):
+    """雪球 cookie 不可用（缺失/过期/解析失败），携带原因供调用方明确提示"""
+
+    def __init__(self, reason: str, cookie_file: str = ''):
+        self.reason = reason
+        self.cookie_file = cookie_file
+        super().__init__(
+            f'雪球 cookie {reason}：{cookie_file}\n'
+            f'雪球数据源不可用，请刷新：cd E:/onedrive/xueqiu_nx/md5__1038_generator && node auto_login_v2.js'
+        )
 
 # 默认Cookie文件路径（共享xueqiu_nx的登录态）
 DEFAULT_COOKIE_FILE = Path('E:/onedrive/xueqiu_nx/md5__1038_generator/.xueqiu_cookies.txt')
@@ -73,16 +88,17 @@ class XueqiuSignedClient:
         return self
 
     def _load_cookies(self):
-        """从文件加载Cookie字符串"""
+        """从文件加载Cookie字符串
+
+        Raises:
+            XueqiuCookieError: cookie 文件不存在或为空
+        """
         if not self.cookie_file.exists():
-            raise RuntimeError(
-                f'Cookie文件不存在: {self.cookie_file}\n'
-                f'请先运行: cd E:/onedrive/xueqiu_nx/md5__1038_generator && node auto_login_v2.js'
-            )
+            raise XueqiuCookieError('文件缺失', str(self.cookie_file))
 
         self.cookie_string = self.cookie_file.read_text(encoding='utf-8').strip()
         if not self.cookie_string:
-            raise RuntimeError('Cookie文件为空，请重新登录')
+            raise XueqiuCookieError('文件为空', str(self.cookie_file))
 
         # 提取device_id
         self.device_id = self._extract_cookie('device_id') or 'default_device'
@@ -165,6 +181,9 @@ class XueqiuSignedClient:
                        timeout: int = 15) -> Optional[dict]:
         """发送带签名的HTTP请求
 
+        签名失败时自动降级：对 stock.xueqiu.com 域（行情/财务 API，无需签名直连可用，
+        见 xueqiu_nx README "无需任何签名"分类），降级为 direct_request 重试一次。
+
         Args:
             url: 雪球API URL
             method: HTTP方法
@@ -198,12 +217,59 @@ class XueqiuSignedClient:
                     self._cookie_expired = True
                     logger.error('Cookie已过期，请重新登录')
 
+                # 签名/错误降级：stock.xueqiu.com 域行情财务API直连可用
+                if self._is_direct_ok(url):
+                    logger.info('签名失败，降级直连: %s', url)
+                    return self.direct_request(url, method, timeout)
+
                 return None
 
             return data
 
         except Exception as e:
             logger.warning(f'签名请求失败: {e}')
+            # 签名请求异常时降级直连
+            if self._is_direct_ok(url):
+                return self.direct_request(url, method, timeout)
+            return None
+
+    @staticmethod
+    def _is_direct_ok(url: str) -> bool:
+        """判断 URL 是否可走直连（不带签名）。
+
+        据 xueqiu_nx README：stock.xueqiu.com 域行情/财务 API 无需签名直连可用；
+        xueqiu.com 域（评论/搜索/时间线）受 TLS 指纹保护，直连无效。
+        """
+        return 'stock.xueqiu.com' in url
+
+    def direct_request(self, url: str, method: str = 'GET',
+                       timeout: int = 15) -> Optional[dict]:
+        """直连雪球API（不带 md5__1038 签名，仅带 cookie）
+
+        适用于 stock.xueqiu.com 域行情/财务 API（签名失败时的降级路径）。
+        xueqiu.com 域受保护 API 直连会被 TLS 指纹拦截，不适用。
+
+        Args:
+            url: 雪球API URL（原URL，无需签名）
+            method: HTTP方法
+            timeout: 超时秒数
+
+        Returns:
+            响应JSON数据，失败返回None
+        """
+        if not self.cookie_string:
+            return None
+        headers = _REQUEST_HEADERS.copy()
+        headers['Cookie'] = self.cookie_string
+        try:
+            resp = requests.get(url, headers=headers, timeout=timeout)
+            data = resp.json()
+            if data.get('error_code', 0):
+                logger.warning('直连雪球API错误: code=%s', data.get('error_code'))
+                return None
+            return data
+        except Exception as e:
+            logger.warning(f'直连请求失败: {e}')
             return None
 
     @property

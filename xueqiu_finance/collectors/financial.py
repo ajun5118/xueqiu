@@ -360,4 +360,6 @@ def collect_peers(symbol: str, industry: str = None) -> dict:
     return {
         'industry_name': peers._industry_name,
         'peers': peers.to_dict_list(),
+        '_source': peers._source,
+        '_error': peers._error,
     }

@@ -523,8 +523,10 @@ def collect_business_info(
         return {'error': '未找到年报公告'}
 
     # 取最近N年年报（动态计算，避免硬编码）
+    # 年报以"上一年"为最近（如2026年发布的是2025年报，2026年报未出），
+    # 故最近年报年 = current_year - 1，向前取 years 年，使 earliest 年对齐财务数据
     current_year = date.today().year
-    target_years = list(range(current_year - years + 1, current_year + 1))
+    target_years = list(range(current_year - years, current_year))
     target_anns = [a for a in announcements if a.year in target_years]
     if not target_anns:
         target_anns = announcements[:years]
@@ -628,6 +630,16 @@ def collect_business_info(
         quality_map[ann_year] = quality
         if quality in ('fallback', 'empty'):
             years_needing_fallback.add(ann_year)
+
+    # 新浪 HTML 通常只保留近 3-4 年，更早年份的公告不在 announcement_list 返回 →
+    # 这些年份无内容也无公告，自动加入 MinerU 回退（走 auto_download_pdf + 提取）
+    years_with_anns = {str(a.year) for a in filtered_anns if a.year}
+    for ty in target_years:
+        ty_str = str(ty)
+        if ty_str not in years_with_anns and ty_str not in quality_map:
+            quality_map[ty_str] = 'empty'
+            years_needing_fallback.add(ty_str)
+            logger.info("新浪无 %s 年HTML年报，自动触发PDF+MinerU回退", ty_str)
 
     # ============================================================
     # MinerU自动回退

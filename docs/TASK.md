@@ -6,20 +6,21 @@
 
 ---
 
-## 新增（2026-08-17 紫光国微采集）— 采集接口可用性改进（待办）
+## 新增（2026-08-17 紫光国微采集）— 采集接口可用性改进（✅ 2026-08-24 完成）
 
-> 来源: 紫光国微(002049) 采集踩坑（详见 [采集接口可用性与失败记录](采集接口可用性与失败记录.md)）。用户将自行更新 skill，此处登记待办。
+> 来源: 紫光国微(002049) 采集踩坑（详见 [采集接口可用性与失败记录](采集接口可用性与失败记录.md)）。
+> 实现: 2026-08-24 完成 P1×4+P2×3，回退检查点 commit `4f50a8b`，详见 HISTORY.md。
 
 ### 待改进项（按优先级）
 
-- [ ] **P1 采集结果记录失败原因**：每个采集函数返回结构增加 `_status`/`_error` 字段，raw_data.json 的 `_data_quality` 增加 `errors` 记录具体失败原因（exception/HTTP/限流），报告可标注"数据源失败"而非静默缺数据
-- [ ] **P1 东财 push2 统一封装**（重试+退避+冷却）：遇 RemoteDisconnected/5xx 退避重试3次，批量调用间加间隔≥1s，连续失败暂停60s；补充 `invt=2` 参数
-- [ ] **P1 质量门控识别静默失败**：overview 校验增强——`price<=0` 或 `market_cap is None` 判定 `fail` 而非 partial，控制台显著告警提示补采
-- [ ] **P1 peers 多源回退链显式化**：雪球 screener → 东财 push2 ulist（行情）→ 已研究报告库提取 → Tavily 搜索逐家补；每级记录 `_error`，报告注明可比公司数据来源
-- [ ] **P2 新浪 MD&A 年份覆盖预期管理**：skill 明确"新浪 HTML 覆盖近3-4年，旧年份自动触发 auto_download_pdf+MinerU 回退"
-- [ ] **P2 脚本编码统一**：所有采集脚本模板统一加 `sys.stdout.reconfigure(encoding='utf-8')`（参考 mineru_extract.py）
-- [ ] **P2 雪球 cookie 维护提示**：collect 启动检测 `E:\onedrive\附件\xueqiu_cookies.json` 缺失/过期 → 明确提示跳过雪球源而非静默签名失败
-- [ ] **P2 可比公司财务批处理工具**：封装"从 data/reports/*/raw_data.json 提取同行业标的财务 + Tavily 补充"的批处理函数
+- [x] **P1 采集结果记录失败原因**：collect_data.py 7 个采集步骤 try/except 记录 `_errors`（分类：限流/认证/接口失效/网络）；validation.py 新增 `_collect_errors` 汇总到 `_data_quality.errors`；控制台打印"⚠️ 数据源失败"段
+- [x] **P1 东财 push2 统一封装**（重试+退避+冷却）：eastmoney/utils.py `_request_with_retry` 指数退避（2/5/10s）+连续3次60s冷却；`request_push2_stock` 补 `invt=2`；新增 `request_datacenter_with_fallback`（F10→datacenter-web v1 开放端点回退）
+- [x] **P1 质量门控识别静默失败**：validation.py `_validate_overview` 新增 `fail` 级——price<=0/name空/market_cap None 判 fail（非 partial）；summary 增加 `overview_failed` 标记；控制台 ⚠️ 告警
+- [x] **P1 peers 多源回退链显式化**：industry_peers.py `_fetch_peers_financials` 4 级回退（雪球签名→雪球简单cookie→东财 push2+datacenter→已研究报告库提取）；记录 `_source`/`_error`；collect_peers 透传
+- [x] **P2 新浪 MD&A 年份覆盖预期管理**：business.py `collect_business_info` 对 announcements 中未出现的年份自动加入 `years_needing_fallback`（走 auto_download_pdf+MinerU）；修正 target_years 对齐年报实际（range(current_year-years, current_year)）；skill.md 明确预期
+- [x] **P2 脚本编码统一**：collect_data.py 顶部加 `sys.stdout/stderr.reconfigure(encoding='utf-8')`
+- [x] **P2 雪球 cookie 维护提示**：修正 cookie 路径（实际在 `xueqiu_nx/md5__1038_generator/.xueqiu_cookies.txt`，非"附件/xueqiu_cookies.json"）；`_check_xueqiu_cookie` 启动检测（JWT exp + 真实 API 探测 400016）；xueqiu_signed_client.py 新增 `XueqiuCookieError` + `direct_request`（签名失败降级直连 stock.xueqiu.com）
+- [ ] **P2 可比公司财务批处理工具**：封装"从 data/reports/*/raw_data.json 提取同行业标的财务 + Tavily 补充"的批处理函数（已实现 `_fetch_peers_from_report_library` 单体提取，独立批处理工具待补）
 
 ---
 
