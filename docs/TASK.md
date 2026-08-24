@@ -1,7 +1,63 @@
 # 当前任务清单
 
-> 最后更新: 2026-07-15
+> 最后更新: 2026-08-17
 > 方向: v2.1 对话式智能分析报告 + 项目审视清理
+> 定位: **开发阶段任务清单**（工具构建/维护）。公司研究（使用阶段）记录见 [RESEARCH.md](RESEARCH.md)，不在本清单。
+
+---
+
+## 新增（2026-08-17 紫光国微采集）— 采集接口可用性改进（待办）
+
+> 来源: 紫光国微(002049) 采集踩坑（详见 [采集接口可用性与失败记录](采集接口可用性与失败记录.md)）。用户将自行更新 skill，此处登记待办。
+
+### 待改进项（按优先级）
+
+- [ ] **P1 采集结果记录失败原因**：每个采集函数返回结构增加 `_status`/`_error` 字段，raw_data.json 的 `_data_quality` 增加 `errors` 记录具体失败原因（exception/HTTP/限流），报告可标注"数据源失败"而非静默缺数据
+- [ ] **P1 东财 push2 统一封装**（重试+退避+冷却）：遇 RemoteDisconnected/5xx 退避重试3次，批量调用间加间隔≥1s，连续失败暂停60s；补充 `invt=2` 参数
+- [ ] **P1 质量门控识别静默失败**：overview 校验增强——`price<=0` 或 `market_cap is None` 判定 `fail` 而非 partial，控制台显著告警提示补采
+- [ ] **P1 peers 多源回退链显式化**：雪球 screener → 东财 push2 ulist（行情）→ 已研究报告库提取 → Tavily 搜索逐家补；每级记录 `_error`，报告注明可比公司数据来源
+- [ ] **P2 新浪 MD&A 年份覆盖预期管理**：skill 明确"新浪 HTML 覆盖近3-4年，旧年份自动触发 auto_download_pdf+MinerU 回退"
+- [ ] **P2 脚本编码统一**：所有采集脚本模板统一加 `sys.stdout.reconfigure(encoding='utf-8')`（参考 mineru_extract.py）
+- [ ] **P2 雪球 cookie 维护提示**：collect 启动检测 `E:\onedrive\附件\xueqiu_cookies.json` 缺失/过期 → 明确提示跳过雪球源而非静默签名失败
+- [ ] **P2 可比公司财务批处理工具**：封装"从 data/reports/*/raw_data.json 提取同行业标的财务 + Tavily 补充"的批处理函数
+
+---
+
+## 新增（2026-08-11）— MinerU v4精准解析API支持 ✅
+
+> 详情见 [HISTORY.md #20260811-01](../docs/HISTORY.md#20260811-01-mineru提取器升级--新增v4精准解析api200mb200页-token支持)
+
+- [x] **mineru_extractor.py 支持 v4精准解析API**（200MB/200页/token）
+  - [x] API版本自动选择（auto/v4/v1）+ token多来源加载
+  - [x] v4完整流程：file-urls/batch → PUT上传 → extract-results/batch轮询 → zip下载解压
+  - [x] v1保留为重命名`_v1_*`，可显式强制
+  - [x] 配置新增 token/token_file/api_version/v4限制
+
+### 验证
+
+- [x] 藏格半年报大PDF（22.7MB/150页）MD&A章节：v4一次提取21秒（vs v1拆分5分钟+）
+- [x] 关键数字与雪球API交叉验证一致
+- [x] v1回退/缓存/显式v1正常
+
+### 遗留（下次）
+
+- [ ] **AH股超200MB超大PDF**：v4单文件限200MB/200页，需确认超大PDF分批策略
+- [ ] **FILES.md 仍过时**：待更新
+
+---
+
+## 新增（2026-08-10 铖昌科技采集）— 半年报采集技能改进（待办）
+
+> 来源: 铖昌科技(001270) 2026H1 采集踩坑（详见 [HISTORY.md #20260810-02](../docs/HISTORY.md#20260810-02-铖昌科技2026h1采集踩坑记录--半年报采集效率问题技能改进建议)）。用户将自行更新技能，此处登记待办。
+
+### 待改进项（按优先级）
+
+- [ ] **P1 数据源优先级文档化**：CLAUDE.md/skill 明确"财务数据雪球第一优先"，本次先调东财致中报数据缺失绕路
+- [ ] **P1 雪球符号归一化**：XueqiuClient `_request`/`fetch_financial` 直接调用需传 `sz001270`（纯数字返回0条），应在 client 内部归一化或文档注明
+- [ ] **P1 半年报采集支持**：collect_data.py 增加 `--report-period mid`（中报），走新浪公告PDF（zqbg）+pdfplumber 提取，避免半年报分析依赖手动链路
+- [ ] **P2 单季拆分工具函数**：H1+Q1 → Q2单季（营收/成本/费用/净利 + 单季毛利率正确算法 `1−(单季成本/单季营收)`），半年报分析通用
+- [ ] **P2 账龄/附注明细提取**：应收账龄、坏账计提比例等仅存于PDF财务报告附注，API无——封装按关键词定位页码的提取函数
+- [ ] **P3 字段命名映射注释**：雪球 `operating_cost`(营业成本) vs `operating_costs`(营业总成本) 易混淆，加中文注释/校验
 
 ---
 

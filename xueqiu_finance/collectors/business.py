@@ -245,8 +245,8 @@ def extract_mdna_via_mineru(pdf_path: str, year: str) -> Optional[dict]:
         with AnnualReportExtractor(pdf_path) as ext:
             chapters = ext.locate_chapter_pages()
             if not chapters:
-                logger.info("PDF[%s] %s: 无目录信息", year, pdf_path)
-                return None
+                logger.info("PDF[%s] %s: 无目录信息，尝试本地pdfplumber提取", year, pdf_path)
+                return _extract_mdna_local(pdf_path, year, None)
 
             chapter_name = None
             chapter_range = None
@@ -259,8 +259,8 @@ def extract_mdna_via_mineru(pdf_path: str, year: str) -> Optional[dict]:
                     break
 
             if chapter_range is None:
-                logger.info("PDF[%s]: TOC中未找到MD&A相关章节", year)
-                return None
+                logger.info("PDF[%s]: TOC中未找到MD&A相关章节，尝试本地pdfplumber提取", year)
+                return _extract_mdna_local(pdf_path, year, None)
 
             start_page, end_page = chapter_range
 
@@ -270,8 +270,8 @@ def extract_mdna_via_mineru(pdf_path: str, year: str) -> Optional[dict]:
             pdf_path, chapter_name, start_page, end_page,
         )
         if not md_content or len(md_content.strip()) < 100:
-            logger.info("PDF[%s]: MinerU返回内容过少或无内容", year)
-            return None
+            logger.info("PDF[%s]: MinerU返回内容过少或无内容，尝试本地提取", year)
+            return _extract_mdna_local(pdf_path, year, chapter_range)
 
         # Step 3: 构建结构化结果
         section_text = md_content.strip()
@@ -356,6 +356,127 @@ def extract_mdna_via_mineru(pdf_path: str, year: str) -> Optional[dict]:
 
     except Exception as e:
         logger.warning("MinerU提取MD&A失败 [%s]: %s", year, e)
+
+    # MinerU失败时，回退到本地pdfplumber提取
+    logger.info("PDF[%s]: MinerU失败，尝试本地pdfplumber提取MD&A", year)
+    return _extract_mdna_local(pdf_path, year, chapter_range)
+
+
+def _extract_mdna_local(pdf_path: str, year: str,
+                        chapter_range: tuple[int, int] | None = None) -> Optional[dict]:
+    """本地pdfplumber提取MD&A章节内容（MinerU API不可用时的回退方案）
+
+    当MinerU API因文件大小限制或其他原因失败时，使用pdfplumber直接提取
+    指定页码范围的文本内容。
+
+    Args:
+        pdf_path: PDF年报文件绝对路径
+        year: 年份（仅用于日志和标识）
+        chapter_range: (起始页, 结束页) 0-based，None则尝试自动定位
+
+    Returns:
+        与 MDnAExtractor.extract()['data'] 格式兼容的 dict:
+        {section_name: {'text': str, 'tables': list, 'level': int}}
+        提取失败返回 None
+    """
+    from xueqiu_finance.collectors.reports.pdf_extractor import AnnualReportExtractor
+
+    try:
+        # 如果没有章节范围，尝试自动定位
+        if chapter_range is None:
+            with AnnualReportExtractor(pdf_path) as ext:
+                chapters = ext.locate_chapter_pages()
+                if not chapters:
+                    logger.info("PDF[%s] 本地提取: 无目录信息", year)
+                    return None
+
+                CHAPTER_NAMES = [
+                    '管理层讨论与分析', '董事会报告',
+                    '经营情况讨论与分析', '经营分析',
+                ]
+                for ch_name in CHAPTER_NAMES:
+                    chapter_range = ext.find_chapter(ch_name, chapters)
+                    if chapter_range is not None:
+                        logger.info("PDF[%s] 本地提取: 定位章节 '%s' → 页%d-%d",
+                                    year, ch_name, chapter_range[0], chapter_range[1])
+                        break
+
+                if chapter_range is None:
+                    logger.info("PDF[%s] 本地提取: 未找到MD&A章节", year)
+                    return None
+
+        start_page, end_page = chapter_range
+
+        # 使用pdfplumber提取文本
+        import pdfplumber
+        all_text = []
+        with pdfplumber.open(pdf_path) as pdf:
+            for i in range(start_page, min(end_page + 1, len(pdf.pages))):
+                page = pdf.pages[i]
+                text = page.extract_text() or ''
+                if text.strip():
+                    all_text.append(text.strip())
+
+        if not all_text:
+            logger.info("PDF[%s] 本地提取: 指定页范围无文本", year)
+            return None
+
+        full_text = '\n\n'.join(all_text)
+        if len(full_text) < 100:
+            logger.info("PDF[%s] 本地提取: 内容过少 (%d字)", year, len(full_text))
+            return None
+
+        # 按标题拆分内容
+        result = {}
+        current_title = '概述'
+        current_lines = []
+
+        # 常见MD&A子标题模式
+        heading_patterns = [
+            re.compile(r'^([一二三四五六七八九十]+[、.．]\s*.+)'),  # 一、xxx
+            re.compile(r'^(\d+[、.．]\s*.+)'),  # 1、xxx 或 1.xxx
+            re.compile(r'^((?:报告期|经营|行业|核心|资产|投资|发展|风险|计划|展望)[^，。；\n]{2,30})$'),  # 关键词标题
+        ]
+
+        for line in full_text.split('\n'):
+            is_heading = False
+            for pattern in heading_patterns:
+                m = pattern.match(line.strip())
+                if m:
+                    # 保存前一个标题的内容
+                    if current_lines:
+                        text = '\n'.join(current_lines).strip()
+                        if text:
+                            if current_title not in result:
+                                result[current_title] = {'text': text, 'tables': [], 'level': 1}
+                            else:
+                                result[current_title]['text'] += '\n' + text
+                        current_lines = []
+                    current_title = m.group(1).strip()
+                    is_heading = True
+                    break
+            if not is_heading:
+                current_lines.append(line)
+
+        # 最后一个标题后的内容
+        if current_lines:
+            text = '\n'.join(current_lines).strip()
+            if text:
+                if current_title not in result:
+                    result[current_title] = {'text': text, 'tables': [], 'level': 1}
+                else:
+                    result[current_title]['text'] += '\n' + text
+
+        # 无标题拆分结果时，全部放入"概述"
+        if not result:
+            result['概述'] = {'text': full_text, 'tables': [], 'level': 0}
+
+        logger.info("PDF[%s] 本地提取成功: %d字, %d个子章节",
+                    year, len(full_text), len(result))
+        return result
+
+    except Exception as e:
+        logger.warning("PDF[%s] 本地提取失败: %s", year, e)
         return None
 
 

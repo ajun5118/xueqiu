@@ -77,16 +77,25 @@ _DEFAULTS: dict = {
         },
         'mineru': {
             'api_base': 'https://mineru.net',
-            'api_version': 'v1',
+            # API版本: 'auto'自动选择(v4优先), 'v4'精准解析, 'v1'Agent轻量
+            'api_version': 'auto',
+            # v4 Token: 优先级 = 此明文 > 环境变量MINERU_API_TOKEN > token_file路径
+            'token': '',
+            'token_file': '',
             'model': 'vlm',
+            'layout_model': 'doclayout_yolo',
             'enable_table': True,
             'enable_formula': False,
             'is_ocr': False,
             'language': 'ch',
             'timeout': 300,
             'poll_interval': 10,
+            # v1 Agent API限制
             'max_file_size_mb': 10,
             'max_pages_per_batch': 20,
+            # v4 精准解析API限制
+            'v4_max_file_size_mb': 200,
+            'v4_max_pages_per_batch': 200,
         },
     },
 }

@@ -2,10 +2,13 @@
 
 获取同行业可比公司列表及核心财务指标，用于行业对比分析。
 
-数据源三级回退：
+数据源回退链：
 1. 硬编码（水泥等高频行业的预置股票代码）
-2. 雪球签名API（industries + screener，最精细的行业分类134个）
-3. AKShare回退（申万行业分类31个 + 同花顺90个，无需登录）
+2. 雪球签名API — screener行业编码（134个细分行业）
+3. 雪球签名API — industry/stockList（按公司自动识别行业）
+4. 雪球签名API — quote/relevant.json 关联股票（行业映射缺失时回退，
+   如科创板公司思特威/格科微不在任何行业分类中）
+5. AKShare回退（申万行业分类31个 + 同花顺90个，无需登录）
 """
 import re
 import json
@@ -60,6 +63,22 @@ INDUSTRY_PEERS = {
         'sz000672',  # 上峰水泥
         'sh600970',  # 中材国际
     ],
+    'mining': [
+        'sh601899',  # 紫金矿业
+        'sh600362',  # 江西铜业
+        'sh601168',  # 西部矿业
+        'sz000630',  # 铜陵有色
+        'sh600497',  # 驰宏锌锗
+        'sz000878',  # 云南铜业
+        'sh601600',  # 中国铝业
+        'sz000807',  # 云铝股份
+        'sz000426',  # 兴业银锡
+        'sh600547',  # 山东黄金
+        'sh600489',  # 中金黄金
+        'sz002155',  # 湖南黄金
+        'sh600988',  # 赤峰黄金
+        'sz000975',  # 山金国际
+    ],
 }
 
 # ─── 雪球行业编码 → 行业key映射 ───
@@ -82,6 +101,12 @@ XUEQIU_IND_CODE_MAP = {
     'S4301': 'real_estate',  # 房地产开发
     'S2805': 'auto',         # 乘用车
     'S2806': 'auto',         # 商用车
+    'S2403': 'mining',       # 工业金属
+    'S2404': 'mining',       # 贵金属
+    'S2405': 'mining',       # 小金属
+    'S2406': 'mining',       # 能源金属
+    'S2701': 'semiconductor', # 半导体（芯片设计/制造/封测，含CIS同行）
+    'S2703': 'semiconductor', # 光学光电子（CIS/面板/镜头/模组）
 }
 
 # ─── 雪球行业名 → 申万/同花顺行业名映射（AKShare回退） ───
@@ -120,6 +145,12 @@ XUEQIU_TO_AKSHARE = {
     '生物制品': '生物制品',
     '医疗器械': '医疗器械',
     '医疗服务': '医疗服务',
+    '工业金属': '有色金属',
+    '贵金属': '有色金属',
+    '小金属': '有色金属',
+    '能源金属': '有色金属',
+    '有色金属': '有色金属',
+    '矿业': '有色金属',
 }
 
 # ─── 公司名称 → 行业关键词映射 ───
@@ -137,6 +168,10 @@ _NAME_INDUSTRY_MAP = {
     'liquor': ['酒', '茅台', '五粮液', '泸州老窖', '洋河', '汾酒', '古井贡'],
     'real_estate': ['地产', '万科', '保利', '碧桂园', '融创', '恒大', '招商蛇口'],
     'auto': ['汽车', '比亚迪', '上汽', '长城汽车', '吉利', '长安汽车'],
+    'mining': ['矿业', '紫金', '铜业', '铝业', '黄金', '锌锗', '有色',
+               '江西铜业', '西部矿业', '铜陵有色', '山东黄金', '中金黄金'],
+    'semiconductor': ['半导体', '芯片', '集成电路', '图像传感器', '韦尔',
+                      '豪威', '格科', '思特威', '君正', '富瀚微', '晶方'],
 }
 
 # ─── 行业key → 中文名关键词匹配 ───
@@ -150,11 +185,13 @@ _INDUSTRY_KEYWORDS = {
     'liquor': ['酒', 'liquor'],
     'real_estate': ['地产', '房地产', 'real_estate'],
     'auto': ['汽车', 'auto'],
+    'mining': ['矿业', '有色', '金属', 'mining'],
+    'semiconductor': ['半导体', '芯片', '集成电路', 'semiconductor'],
 }
 
 
 class IndustryPeers:
-    """行业可比公司获取器（三级回退）"""
+    """行业可比公司获取器（多级回退）"""
 
     def __init__(self, use_cache: bool = True, cache_dir: str = None):
         self.headers = HEADERS.copy()
@@ -297,6 +334,7 @@ class IndustryPeers:
                     'cement': '水泥', 'bank': '银行', 'securities': '证券',
                     'insurance': '保险', 'steel': '钢铁', 'coal': '煤炭',
                     'liquor': '白酒', 'real_estate': '房地产', 'auto': '汽车',
+                    'mining': '矿业', 'semiconductor': '半导体',
                 }
                 industry_name = cn_name_map.get(industry_key, industry_key)
                 self._industry_name = industry_name
@@ -345,10 +383,10 @@ class IndustryPeers:
                     return key
         return None
 
-    # ─── 可比公司获取（三级回退） ───
+    # ─── 可比公司获取（多级回退） ───
 
     def fetch(self, symbol: str, top_n: int = 5, industry_key: str = None) -> List[PeerCompany]:
-        """获取同行业可比公司（三级回退）
+        """获取同行业可比公司（多级回退）
 
         Args:
             symbol: 股票代码
@@ -363,11 +401,27 @@ class IndustryPeers:
         if not industry_key:
             industry_name = self.get_industry_name(symbol)
             industry_key = self._match_industry_key(industry_name)
-        elif not industry_name:
-            # industry_key已传入但industry_name未设置，尝试获取
-            industry_name = self.get_industry_name(symbol)
+        else:
+            # industry_key已传入：直接以其中文关键词作为行业名
+            # （避免依赖识别结果/陈旧实例属性导致的行业错配）
+            kws = _INDUSTRY_KEYWORDS.get(industry_key, [])
+            industry_name = kws[0] if kws else self.get_industry_name(symbol)
+            if kws:
+                self._industry_name = industry_name
 
-        # 三级回退获取可比公司代码列表
+        # 行业识别为空、"一般行业"等占位、或返回了英文key本身时，
+        # 用industry_key的中文关键词作为行业名（_find_xueqiu_ind_codes只认中文）
+        if industry_key and (
+            not industry_name
+            or industry_name in ('一般行业', '综合')
+            or industry_name == industry_key
+        ):
+            kws = _INDUSTRY_KEYWORDS.get(industry_key, [])
+            if kws:
+                industry_name = kws[0]
+                self._industry_name = industry_name  # 同步对外输出的行业名
+
+        # 多级回退获取可比公司代码列表
         peer_codes = []
 
         # 第1级：硬编码（水泥等高频行业）
@@ -401,10 +455,11 @@ class IndustryPeers:
                                      industry_name: str = '') -> List[str]:
         """通过雪球签名API获取可比公司代码
 
-        三条路径（按优先级）：
+        四条路径（按优先级）：
         1. industries + screener — 按行业编码筛选，最精确（合并相关子行业）
         2. industry/stockList — 传入股票代码自动识别行业，较宽泛
-        3. same_industry API — 直接获取同行业（可能403）
+        3. quote/relevant.json — 关联股票（行业映射缺失时回退）
+        4. same_industry API — 直接获取同行业（可能403）
         """
         signed_client = self._get_signed_client()
         if not signed_client or not signed_client.is_available:
@@ -442,12 +497,57 @@ class IndustryPeers:
                 logger.info(f'industry/stockList获取peers: {len(symbols)}家A股 (行业={platename})')
                 return symbols
 
-        # 路径3: same_industry API
+        # 路径3: quote/relevant.json 关联股票（无行业映射时的回退）
+        # 对有行业映射的公司质量高；对科创板公司（如思特威，行业分类缺失）可能偏差
+        symbols = self._fetch_relevant_peers(symbol)
+        if symbols:
+            return symbols
+
+        # 路径4: same_industry API
         peers = signed_client.get_same_industry(symbol, size=20)
         if peers:
             return [p.get('symbol', '') for p in peers if p.get('symbol')]
 
         return []
+
+    def _fetch_relevant_peers(self, symbol: str) -> List[str]:
+        """通过 quote/relevant.json 获取关联股票代码列表
+
+        雪球"关联股票"接口，返回同行业/产业链相关股票。
+        过滤规则：只取A股股票，排除港股、ETF/LOF基金、B股、指数等。
+
+        Args:
+            symbol: 股票代码（如 'SH688213'）
+
+        Returns:
+            A股关联股票代码列表（小写格式），失败时返回空列表
+        """
+        signed_client = self._get_signed_client()
+        if not signed_client or not signed_client.is_available:
+            return []
+        try:
+            url = (
+                'https://stock.xueqiu.com/v5/stock/quote/relevant.json'
+                f'?symbol={symbol}'
+            )
+            data = signed_client.signed_request(url)
+            items = (data.get('data') or {}).get('items') or []
+            symbols = []
+            for it in items:
+                if not isinstance(it, dict):
+                    continue
+                sym = str(it.get('symbol') or '').lower()
+                # 只取A股股票：sh6开头(沪主板/科创板)、sz0/3开头(深主板/创业板)
+                # 排除：sh5(沪ETF)、sh9(B股)、sz1(深基金/LOF)、sz2(B股)
+                if sym.startswith(('sh6', 'sz0', 'sz3')):
+                    if sym not in symbols:
+                        symbols.append(sym)
+            if symbols:
+                logger.info(f'relevant.json获取peers: {len(symbols)}家A股')
+            return symbols
+        except Exception as e:
+            logger.info(f'relevant.json获取失败: {e}')
+            return []
 
     def _find_xueqiu_ind_codes(self, industry_name: str) -> List[str]:
         """根据行业名查找雪球行业编码（返回所有匹配的子行业编码）
@@ -456,6 +556,8 @@ class IndustryPeers:
         水泥行业: '水泥' → ['S6101']
         汽车行业: '汽车' → ['S2805', 'S2806']（乘用车+商用车，不含零部件）
         """
+        if not industry_name:
+            return []  # 空行业名不匹配（避免'' in name恒真导致全行业扫荡）
         matched_codes = []
 
         # 从已知映射查找所有匹配的子行业编码
@@ -463,7 +565,8 @@ class IndustryPeers:
             'cement': ['水泥'], 'bank': ['银行'], 'securities': ['证券'],
             'insurance': ['保险'], 'steel': ['钢铁'], 'coal': ['煤'],
             'liquor': ['酒', '白酒'], 'real_estate': ['地产', '房地产'],
-            'auto': ['汽车'],
+            'auto': ['汽车'], 'mining': ['有色', '矿业', '金属'],
+            'semiconductor': ['半导体', '芯片', '集成电路', '光学光电子'],
         }
         for code, key in XUEQIU_IND_CODE_MAP.items():
             names = cn_names.get(key, [])
@@ -512,6 +615,9 @@ class IndustryPeers:
         if not AKSHARE_FALLBACK.get('enabled', True):
             return []
 
+        if not industry_name:
+            return []  # 空行业名不匹配（避免'' in name恒真错误命中）
+
         # 行业名映射
         akshare_name = XUEQIU_TO_AKSHARE.get(industry_name, '')
         if not akshare_name:
@@ -542,7 +648,7 @@ class IndustryPeers:
             '白酒': '白酒', '房地产': '房地产', '汽车整车': '汽车整车',
             '半导体': '半导体', '化学原料': '化学原料', '化学制品': '化学制品',
             '电力': '电力', '中药': '中药', '化学制药': '化学制药',
-            '医疗器械': '医疗器械',
+            '医疗器械': '医疗器械', '有色金属': '有色金属',
         }
         em_name = em_name_map.get(akshare_name, akshare_name)
 

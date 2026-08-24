@@ -1,11 +1,21 @@
 # 财务数据分析工具
 
-多数据源的A股上市公司财务数据获取与分析工具。
+A股上市公司财务数据获取与**对话式智能分析报告**工具（v2.1）。
 
 ## 当前状态
 
-- **阶段**: 重构 — 以报告生成为核心
-- **当前任务**: 修复现有Skill + PDF业务数据提取（参见 [TASK.md](docs/TASK.md) 和 [REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md)）
+项目分两个阶段，记录互相独立、不混淆：
+
+- **使用阶段（核心）**: 公司研究 — 用 company-report skill（`.claude/skills/company-report/skill.md`，5Phase流程）生成10+1框架报告；研究记录见 [docs/RESEARCH.md](docs/RESEARCH.md)，产物在 `data/reports/<代码>/`
+- **开发阶段**: 工具构建/维护 — v2.1重构已完成（Phase A-F ✅），当前问题修复；任务见 [TASK.md](docs/TASK.md)，历史见 [HISTORY.md](docs/HISTORY.md)
+
+**待解决问题**:
+
+1. 同业peers映射不完整（半导体/环保等行业不在雪球screener预置映射）
+2. AH股MD&A提取（新浪HTML不可用 + PDF过大超MinerU限制）
+3. 分红合并（`dividend_fetcher.py` 未合并年中+年末分红）
+4. 雪球Cookie需定期刷新
+5. FILES.md 严重过时
 
 ## 会话衔接
 
@@ -13,100 +23,50 @@
 
 ## 编码规范
 
-- 代码简洁、明了，添加必要注释
-- 注意复用性，避免重复代码
-- 新功能分步实施，渐进式开发
-- 公共 API 必须有 docstring 和类型注解
-- 遵循 PEP8 规范
+- 代码简洁明了、必要注释、避免重复代码、渐进式开发
+- 公共 API 必须有 docstring 和类型注解；遵循 PEP8
 
 ## 子代理审核规范（强制）
 
-> **以下任务类型必须使用子代理进行独立审核，不可自审。**
+> 以下任务必须使用子代理独立审核，不可自审：
 
-### 必须使用子代理审核的任务
+| 任务类型 | 审核方式 |
+|----------|----------|
+| 抽象基类定义 / 核心接口设计 / 存储层实现 | 独立审核 |
+| 复杂算法实现 / 关键模块迁移 | 独立审核 |
+| 分析报告关键推算 | report-reviewer 独立审核 |
 
-| 任务类型 | 审核方式 | 原因 |
-|----------|----------|------|
-| **抽象基类定义** | **独立审核** | 影响后续所有代码，接口设计必须严谨 |
-| **核心接口设计** | **独立审核** | 对外契约，变更成本高 |
-| **存储层实现** | **独立审核** | 核心基础设施，数据可靠性关键 |
-| **复杂算法实现** | **独立审核** | 容易引入隐蔽 bug |
-| **关键模块迁移** | **独立审核** | 功能完整性必须保证 |
+流程：主代理编码 → 启动审核子代理 → 发现问题修复后重审，循环直到通过 → 更新 TASK.md/HISTORY.md。子代理不可用时记录 HISTORY.md 并转自审，服务恢复后必须补审。
 
-### 审核流程（强制）
-
-```
-1. 主代理完成编码
-2. 启动审核子代理（Agent 工具，subagent_type: general-purpose）
-3. 子代理审查代码，输出审核报告
-4. 如发现问题：
-   ├── 主代理修复
-   ├── 重新提交子代理审核
-   └── 循环直到通过
-5. 如子代理服务不可用：
-   ├── 记录到 HISTORY.md（说明原因：服务端 PathDomainError 等）
-   ├── 转为自审模式
-   └── 后续必须补审（服务恢复后重新提交审核）
-6. 审核通过后，更新 TASK.md 和 HISTORY.md
-```
-
-### 审核检查清单
-
-#### 架构合规
-- [ ] 符合 SPEC.md 定义的架构
-- [ ] 接口定义完整
-- [ ] 依赖关系合理
-
-#### 代码质量
-- [ ] 测试覆盖率 > 80%
-- [ ] 边界条件已处理
-- [ ] 异常处理完善
-- [ ] 类型注解完整
-
-#### 文档同步
-- [ ] 公共 API 有 docstring
-- [ ] 复杂逻辑有注释
-- [ ] 相关文档已更新
-
-### 历史记录
-
-- **2026-06-15**: DataStore 抽象基类因子代理服务不可用（PathDomainError）转为自审，已记录于 HISTORY.md 编号 `20260615-04`
-
+检查清单：符合 SPEC.md 架构、测试覆盖率>80%、边界/异常处理完善、类型注解完整、docstring 齐全、相关文档同步。
 
 ## 质量控制（每次工作必查）
 
-### 工作前
-- [ ] 阅读 [docs/next.md](docs/next.md) 了解上下文
-- [ ] 阅读 [TASK.md](docs/TASK.md) 确认今日任务
-- [ ] 检查是否有阻塞项
-
-### 工作中
-- [ ] 代码简洁、可复用
-- [ ] 公共 API 有 docstring 和类型注解
-- [ ] 遇到 TODO 立即记录到 TASK.md
-
-### 工作完成后
-- [ ] 代码能正常运行（至少核心路径通过）
-- [ ] 更新 [TASK.md](docs/TASK.md)（标记完成/未完成）
-- [ ] 更新 [HISTORY.md](docs/HISTORY.md)（记录本次工作）
-- [ ] 更新 [docs/next.md](docs/next.md)（为下次会话做准备）
+- **工作前**: 读 next.md + TASK.md，检查阻塞项
+- **工作中**: 代码简洁可复用、公共 API 有 docstring、TODO 立即记入 TASK.md
+- **完成后**: 核心路径可运行；开发工作更新 TASK.md + HISTORY.md，研究工作更新 RESEARCH.md；最后更新 next.md
 
 ## 文档索引
 
 | 文档 | 作用 | 何时查看 |
 |------|------|----------|
-| [docs/next.md](docs/next.md) | **下次会话信息（衔接上下文）** | **每次工作前** |
-| [TASK.md](docs/TASK.md) | 当前任务清单 | **每次工作前** |
-| [REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md) | **重构计划（以报告生成为核心）** | **执行重构时** |
-| [AGENTS.md](docs/AGENTS.md) | **子代理工作规范（审核策略）** | **使用子代理时** |
-| [SPEC.md](docs/SPEC.md) | **规格说明书（总纲+分册）** | 需求变更时 |
-| [spec/01-collectors.md](docs/spec/01-collectors.md) | 采集层规格 | 修改采集器时 |
-| [spec/02-storage.md](docs/spec/02-storage.md) | 存储层规格 | 修改存储层时 |
-| [spec/03-reports.md](docs/spec/03-reports.md) | 报告生成规格 | 修改报告生成时 |
-| [spec/04-pdf-extraction.md](docs/spec/04-pdf-extraction.md) | PDF提取规格 | 修改PDF提取时 |
-| [spec/05-skills.md](docs/spec/05-skills.md) | Skills规格 | 修改/新增Skill时 |
-| [spec/06-config.md](docs/spec/06-config.md) | 配置体系规格 | 修改配置时 |
+| [next.md](docs/next.md) | **下次会话信息（衔接上下文）** | **每次工作前** |
+| [RESEARCH.md](docs/RESEARCH.md) | **公司研究记录（使用阶段）** | 做研究/查研究结论时 |
+| [TASK.md](docs/TASK.md) | 开发任务清单（开发阶段） | **每次工作前** |
+| [HISTORY.md](docs/HISTORY.md) | 开发历史（工具构建/修复/测试） | 需要上下文时 |
+| [SPEC.md](docs/SPEC.md) | 规格说明书（总纲+分册 spec/01-06） | 需求变更时 |
 | [PLAN.md](docs/PLAN.md) | 开发计划（路线图、任务分解） | 阶段开始时 |
-| [HISTORY.md](docs/HISTORY.md) | 开发历史 | 需要上下文时 |
 | [FILES.md](docs/FILES.md) | 项目结构 | 结构变更时 |
-| [DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 文档体系说明 | 不清楚文档关系时 |
+| [AGENTS.md](docs/AGENTS.md) | 子代理工作规范 | 使用子代理时 |
+
+## 输出目录结构（`data/`）
+
+`data/` 目录按用途分为三类：
+
+| 目录 | 用途 | 内容示例 |
+|------|------|----------|
+| **`data/reports/`** | 最终报告产物 | `data/reports/<stock_id>/report.md`（分析报告）、`raw_data.json`（采集的原始数据JSON） |
+| **`data/raw/`** | 原始源文件 | 从新浪下载的年报PDF (`raw/pdfs/<stock_id>/`)、原始API响应缓存 |
+| **`data/intermediate/`** | 中间处理文件 | MinerU提取缓存 (`mineru_cache/`)、MD&A分段结果 (`mdna/`)、临时处理输出 |
+| **`data/test/`** | 测试数据 | 单元测试、回归测试的输入输出 |
+| **`data/_exports/`** | 导出文件 | Excel、PDF等导出产物 |

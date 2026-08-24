@@ -363,3 +363,84 @@ class XueqiuSignedClient:
         if data and 'data' in data:
             return data['data'].get('list', [])
         return []
+
+    def suggest_stock(self, query: str, count: int = 5) -> list:
+        """搜索股票（公司名称/代码→匹配列表）
+
+        利用雪球股票搜索/自动补全API，支持公司名称、股票代码、部分匹配。
+
+        API文档：xueqiu_nx/_docs/xueqiu_api_catalog.md §10.1
+        访问级别：🟢 无需签名，需Cookie
+
+        Args:
+            query: 搜索关键词（如"臻镭科技"、"688270"、"茅台"）
+            count: 返回数量（默认5）
+
+        Returns:
+            匹配列表，每项含:
+            - code: 股票代码（如'SH688270'）
+            - query: 匹配的公司/股票名称（如'臻镭科技'）
+            - stock_type: 股票类型（11=A股, 30=港股, 0=美股）
+            - state: 状态（1=正常, 2=已退市）
+        """
+        from urllib.parse import quote
+        url = (
+            f'https://xueqiu.com/query/v1/suggest_stock.json'
+            f'?q={quote(query)}&count={count}'
+        )
+        data = self.signed_request(url)
+        if data and 'data' in data:
+            return data['data']
+        return []
+
+    def get_bonus(self, symbol: str) -> Optional[dict]:
+        """获取分红送配记录
+
+        利用雪球F10数据API获取分红、增发、配股记录。
+
+        API文档：xueqiu_nx/_docs/xueqiu_api_catalog.md §7.13
+        访问级别：需Cookie（F10数据需登录），无需md5__1038签名
+
+        Args:
+            symbol: 股票代码（如'SH600585'）
+
+        Returns:
+            分红送配字典，含:
+            - items: 分红记录列表
+            - addtions: 增发记录列表
+            - allots: 配股记录列表
+            失败返回None
+        """
+        url = (
+            f'https://stock.xueqiu.com/v5/stock/f10/cn/bonus.json'
+            f'?symbol={symbol}'
+        )
+        data = self.signed_request(url)
+        if data and 'data' in data:
+            return data['data']
+        return None
+
+    def get_company_info(self, symbol: str) -> Optional[dict]:
+        """获取公司简介信息
+
+        利用雪球F10数据API获取公司基本信息。
+
+        API文档：xueqiu_nx/_docs/xueqiu_api_catalog.md §7.5
+        访问级别：需Cookie（F10数据需登录），无需md5__1038签名
+
+        Args:
+            symbol: 股票代码（如'SH600585'）
+
+        Returns:
+            公司信息字典，含 org_name_cn, main_operation_business,
+            actual_controller, affiliate_industry, staff_num 等，
+            失败返回None
+        """
+        url = (
+            f'https://stock.xueqiu.com/v5/stock/f10/cn/company.json'
+            f'?symbol={symbol}'
+        )
+        data = self.signed_request(url)
+        if data and 'data' in data:
+            return data['data'].get('company')
+        return None

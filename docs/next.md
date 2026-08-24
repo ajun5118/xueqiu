@@ -1,31 +1,85 @@
 # 下次会话信息
 
-> **上次工作**: 2026-07-15 — P0/P1 四项任务全部完成
+> **上次工作**: 2026-08-17 — 紫光国微(002049)全面覆盖深度研究
 >
 > **今日完成**:
-> - ✅ 审视报告产出 → next.md/TASK.md/HISTORY.md 更新
-> - ✅ 合并 `md_to_pdf.py` → `scripts/md_to_pdf.py`（参数化路径+自动解析标题）
-> - ✅ 根目录散落文件归类 → `data/raw/companies/600028/`
-> - ✅ 数据目录统一三层结构：`data/{raw,intermediate,reports}/`，MinerU缓存合并，StorageManager更新（`processed`→`intermediate`）
-> - ✅ MD&A 章节拆分：`SECTION_NORMALIZE`（70+条目）、`split_by_sections()`、`merge_across_years()`、`save_section_files()`
+> - ✅ Phase 1 需求理解：紫光国微（半导体/特种IC军工+智能安全芯片）深度研究，用户选择全面覆盖
+> - ✅ Phase 1.5 社区线索扫描：东方财富股吧采集50帖，中报（8/14披露）/筹码分散/机构动向/存储+305%为热点，整体情绪positive但分歧大
+> - ✅ Phase 2 数据采集：财务五年完整 + MD&A 2021(MinerU补采)+2022-2025 + 2026H1中报 + peers 9家手动 + 股权结构 + 行业搜索
+> - ✅ Phase 3 质量控制：核心数据全部合格；overview/peers 因接口失效手动补采
+> - ✅ Phase 4 报告生成：完整10+1框架报告 `data/reports/002049/report.md`
+> - ✅ Phase 4.5 自动审核：report-reviewer 全部关键推算验证通过，无问题发现
+> - ✅ 文档更新：RESEARCH.md 追加研究记录、next.md 更新状态
 >
-> **修改文件**: scripts/md_to_pdf.py, xueqiu_finance/*/mdna_extractor.py, xueqiu_finance/*/business.py, xueqiu_finance/*/manager.py, scripts/*_extract.py, scripts/pdf_compare_test.py, docs/spec/02-storage.md, docs/next.md, docs/TASK.md, docs/HISTORY.md
+> **核心结论（紫光国微）**:
+> - **国内特种IC（军工IC）绝对龙头**：货架产品超800品种，毛利率常年70%上下；2026H1特种IC 18.09亿(+23.19%)，宇航FPGA打开商业航天新增长点
+> - **三元结构**：特种IC(52.5%)+智能安全芯片(40.9%，全球SIM卡第一但+0.96%承压)+石英晶体(5.6%，AI算力+27.78%)；三大板块毛利率齐降
+> - **FPGA在体外**：参股紫光同创29.2%不并表（国产FPGA市占第一），国产FPGA市占率2023年15%→2026年预计25%，行业涨价10-20%
+> - **无实控人**：紫光集团2022年破产重整后智路+建广入主；2025年12月筹划收购瑞能半导（功率半导体）深交所审核中
+> - **财务**：强周期（2021-22高峰26.32亿→2024腰斩11.79亿→2025恢复14.37亿+21.86%）；2026H1净利7.98亿(+15.29%)、扣非7.08亿(+8.35%)；应收账款56亿占总资产28.73%是主要隐患
+> - **估值**：PE 36.1/PB 4.07为军工半导体可比公司中最低（复旦微78.9/臻镭130/铖昌163/国科微194倍）
+>
+> **前期完成 (2026-08-12)**:
+> - ✅ **复旦微电(688385)深度研究**（全面覆盖，report-reviewer审核通过）
+>   - 国产FPGA龙头，2025年FPGA收入13.16亿占比35.3%；研发强度25-34%；2025年净利2.32亿(-59.42%主因研发核销)
+>   - 报告: `data/reports/688385/report.md`；2021年MD&A自动触发MinerU回退成功
+>
+> **前期完成 (2026-08-11)**:
+> - ✅ **MinerU提取器升级v4精准解析API**（`mineru_extractor.py`）— 200MB/200页/token支持，大PDF无需拆分（藏格22.7MB/150页 21秒提取完）
+> - ✅ token自动加载（默认 `E:\onedrive\附件\minerU.txt`，也可配置/环境变量）；API版本自动选择（auto→v4/v1回退）
+> - ✅ **藏格矿业(000408) 2026半年报深度分析**（`data/reports/000408/2026H1_半年报分析.md`）
+> - ✅ 标准流程SOP文档（`docs/半年报分析标准流程.md`）
+>
+> **前期完成**:
+> - ✅ **铖昌科技(001270) 2026H1深度剖析报告**（report-reviewer审核通过）
+> - ✅ **国产CIS三强对比深化报告**（2026-08-02）
+> - ✅ **格科微/思特威/韦尔股份**深度报告（10+1框架）
+> - ✅ 雪球cookie修复（playwright MCP）；industry_peers.py 半导体映射改进
+>
+> **关键发现（cninfo下载）**:
+> - 巨潮资讯网API：无签名，只需 X-Requested-With + Referer 头；股票过滤用secid(orgId)；半年报分类编码 category_bndbg_szsh
+> - 脚本路径: `E:/onedrive/js_reverse/sites/cninfo.com.cn/scripts/cninfo_downloader.py`
+>
+> **关键发现（MinerU大PDF提取）**:
+> - **v4精准解析API（已升级）**: ≤200MB/200页/token，大PDF直接整份提取无需拆分；token自动加载
+>
+> **关键发现（采集接口）**:
+> - 东财 datacenter/emweb/F10 财务接口近期不可用（连接失败/空返回），雪球API需登录cookie且cookie文件缺失
+> - **push2.eastmoney.com 行情接口稳定可用**（ulist.np/get 批量+stock/get 单只）→ peers/overview 手动补采方案已验证
+> - 可比公司财务数据可从已研究报告中提取 + Tavily搜索补充
 
 ## 当前状态
 
-### 当前阶段: Phase 1（修复现有Skill）
+### 当前阶段: Phase 1 — 等待新任务
 
-### 待解决问题（延续）
+### 使用阶段 — 公司研究（核心目的）
 
-1. **东方财富股吧URL格式** — 可参考 `E:\onedrive\eastmoney-spider\docs\eastmoney_api_reference.md`
-2. **雪球签名客户端cookie过期** — Node.js脚本已验证可用
-3. **行业peers映射不完整** — mining/锂矿不在预置映射中
-4. **分红合并逻辑** — `dividend_fetcher.py` 未合并年中+年末分红
+用 company-report skill 做公司/行业/主题深度研究。研究记录见 [RESEARCH.md](RESEARCH.md)。
+
+- **上次完成**: 紫光国微(002049) — ✅ 完成（2026-08-17，report-reviewer审核通过，无问题）
+- **前期完成**: 复旦微电(688385) — ✅ 完成（2026-08-12，审核通过）
+- **最近完成**: 藏格矿业(000408) 2026H1 — ✅ 完成（2026-08-11）
+- **研究待办**: 西部矿业(601168) §11-13 玉龙铜矿成本修正（RESEARCH.md 已标注）
+
+### 开发阶段 — 工具构建与维护
+
+v2.1 重构已完成（Phase A-F ✅），当前为问题修复。任务清单见 [TASK.md](TASK.md)。
+
+**待解决问题（延续）**:
+1. **同业peers采集（部分解决）** — 已落地：半导体行业映射（S2701+S2703）+ relevant.json 回退链；遗留：科创板公司无行业归属的根因在雪球侧
+2. **AH股MD&A提取问题（✅ 大部分解决）** — v4精准解析API支持200MB/200页，紫金矿业等大PDF现在可整份提取；遗留：超200MB/200页的罕见超大PDF需分批
+3. **分红合并逻辑** — `dividend_fetcher.py` 未合并年中+年末分红
+4. **雪球Cookie维护** — 已修复（playwright MCP 方案），约30天后续刷新
+5. **FILES.md 过时** — 严重过时，待更新
+6. **cninfo集成** — 新发现cninfo下载API，可考虑集成到采集器（替代新浪PDF，解决AH股PDF问题）
 
 ### 下次建议
 
-从审视报告中剩余的中优先级任务中选择：
-- **子代理深度分析 `--deep-mdna`**（利用刚完成的章节拆分能力，按主题分派子代理分析）
-- **修复东财股吧 URL**（参考 `eastmoney-spider/docs/eastmoney_api_reference.md`）
-- **评估 WeasyPrint 替代 reportlab**（减少手写解析代码）
-- **更新 FILES.md**（严重过时）
+- **紫光国微可深化方向**：① 瑞能半导收购进展跟踪（深交所审核结果）；② 紫光同创（参股29.2%）是否IPO/并表；③ 与复旦微电FPGA双雄对比（体内特种FPGA vs 体外紫光同创 vs 复旦微）；④ 应收账款专项（56亿占总资产28.73%的回款节奏/账龄）
+- 复旦微电可做FPGA技术专题深化（已追加§11附注，含FPGA原理/架构/与CPU-GPU-ASIC对比/技术难度/国内外竞争格局）
+- 西部矿业(601168) §11-13 玉龙铜矿成本修正
+- 验证AH股超200MB超大PDF的v4分批策略（TASK.md 遗留项）
+- 更新FILES.md（严重过时）
+- 藏格矿业可做完整10+1框架报告 + report-reviewer审核（本次为简化版快速分析）
+- 同步PLAN.md — 标记Phase F完成
+- **开发侧遗留**：东财 datacenter/emweb/F10 财务接口失效，建议排查修复（影响peers自动采集）；雪球cookie文件缺失（`E:\onedrive\附件\xueqiu_cookies.json`），需刷新

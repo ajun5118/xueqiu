@@ -63,7 +63,7 @@ class PdfExtractor:
         '十一': 11, '十二': 12, '十三': 13, '十四': 14, '十五': 15,
     }
 
-    # 目录条目正则（3种常见格式）
+    # 目录条目正则（4种常见格式）
     _TOC_RE_A = re.compile(
         r'第([一二三四五六七八九十百]+)(?:[章节部]|部分)\s+(.+?)[\s.…·—]{3,}\s*(\d{1,3})\s*$'
     )
@@ -72,6 +72,10 @@ class PdfExtractor:
     )
     _TOC_RE_C = re.compile(
         r'^(\d{1,3})\s+第([一二三四五六七八九十百]+)(?:[章节部]|部分)\s+(.+)$'
+    )
+    # 格式D: "33 管理层讨论与分析" — 页码在前，无章节号（紫金矿业等AH股年报格式）
+    _TOC_RE_D = re.compile(
+        r'^(\d{1,3})\s+([一-鿿][一-鿿\w、（）()]+?)\s*$'
     )
     # 排除模式（备查文件等干扰项）
     _TOC_SKIP = re.compile(r'备查文件')
@@ -93,7 +97,7 @@ class PdfExtractor:
         if not self._pdf:
             raise RuntimeError("PDF未打开，请先调用 open()")
 
-        toc_re_list = toc_patterns or [self._TOC_RE_A, self._TOC_RE_B, self._TOC_RE_C]
+        toc_re_list = toc_patterns or [self._TOC_RE_A, self._TOC_RE_B, self._TOC_RE_C, self._TOC_RE_D]
         skip_re_list = skip_patterns or [self._TOC_SKIP]
 
         # Step 1: 定位目录页
@@ -178,6 +182,9 @@ class PdfExtractor:
                 + len(re.findall(r'第[一二三四五六七八九十百]+部分', text))
                 + len(re.findall(r'[一二三四五六七八九十]+、', text))
             )
+            # 也识别 "33 管理层讨论与分析" 格式（页码+标题，无章节号前缀）
+            format_d_count = len(re.findall(r'^\d{1,3}\s+[一-鿿]', text, re.MULTILINE))
+            chapter_count += format_d_count
             if chapter_count < 2:
                 if any(skip_re.search(text) for skip_re in skip_re_list):
                     continue
@@ -202,6 +209,7 @@ class PdfExtractor:
                     len(re.findall(r'第[一二三四五六七八九十百]+[章节部]', text))
                     + len(re.findall(r'第[一二三四五六七八九十百]+部分', text))
                     + len(re.findall(r'[一二三四五六七八九十]+、', text))
+                    + len(re.findall(r'^\d{1,3}\s+[一-鿿]', text, re.MULTILINE))
                 )
                 if chapter_count == 0:
                     break
@@ -248,6 +256,13 @@ class PdfExtractor:
                 if m:
                     page = int(m.group(1))
                     title = m.group(3).strip()
+
+            # 格式D: "33 管理层讨论与分析" — 页码在前，无章节号
+            if not title and len(toc_re_list) > 3:
+                m = toc_re_list[3].match(line)
+                if m:
+                    page = int(m.group(1))
+                    title = m.group(2).strip()
 
             if title and page:
                 title = re.sub(r'\s*\d+\s*$', '', title).strip()

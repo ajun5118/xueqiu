@@ -6,6 +6,15 @@
 # 修改此文件可扩展章节和调整分类规则，无需改代码。
 # ============================================================
 
+# ── MinerU引擎配置（v4精准解析API token） ──
+# 优先级: 此处token明文 > 环境变量MINERU_API_TOKEN > token_file路径
+# 不配置时自动检测默认路径 E:\onedrive\附件\minerU.txt
+engines:
+  mineru:
+    api_version: auto   # auto(推荐)/v4/v1
+    token: ""           # 优先填token明文（敏感，一般用token_file）
+    token_file: "E:/onedrive/附件/minerU.txt"
+
 # ── 年报章节定义 ──
 
 annual_report:
