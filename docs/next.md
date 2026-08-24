@@ -1,6 +1,6 @@
 # 下次会话信息
 
-> **上次工作**: 2026-08-24 — company-report skill 采集层改进（P1×4+P2×3）
+> **上次工作**: 2026-08-24 — company-report skill 采集层改进（P1×4+P2×3）+ skill 纳入版本控制
 >
 > **今日完成**:
 > - ✅ 采集接口可用性改进全 7 项（来源：紫光国微踩坑记录 + xueqiu_nx WAF逆向 + eastmoney API参考）
@@ -14,6 +14,7 @@
 > - ✅ skill.md 文档同步（数据源表/反爬注意事项/采集能力表/Phase3/MD&A说明）
 > - ✅ 回退检查点 commit `4f50a8b`（改进前快照，不满意可 `git reset --hard 4f50a8b`）
 > - ✅ 雪球 cookie 刷新：auto_login_v2.js 改用魔改 Chrome（`E:/chromedownload/win/Chrome-bin/chrome.exe`），登录成功 userId=4774554225，有效期至 2026-09-10
+> - ✅ **skill 纳入版本控制**：原 `.gitignore`（`CLAUDE.md` 要求）忽略整个 `.claude/*`，导致 skill.md/collect_data.py/references 全未追踪。已改为 `!.claude/skills/` + `!.claude/agents/`（`__pycache__`/`*.pyc` 仍排除），本地提交 `8e29e48`（14 文件/2213 行）。**推送待网络恢复**：`git push origin master` 遇 GitHub 443 被阻（curl 28，连接超时），需代理/VPN 开启后自行 `git push`
 >
 > **关键纠正**：失败记录/TASK.md 里 cookie 路径 `E:\onedrive\附件\xueqiu_cookies.json` 是错的（不存在）；实际在 `E:/onedrive/xueqiu_nx/md5__1038_generator/.xueqiu_cookies.txt`。真实失效根因是 JWT 过期/WAF session 失效（400016）。
 >
@@ -89,9 +90,12 @@ v2.1 重构已完成（Phase A-F ✅），当前为问题修复。任务清单�
 4. **雪球Cookie维护** — 已修复（playwright MCP 方案），约30天后续刷新
 5. **FILES.md 过时** — 严重过时，待更新
 6. **cninfo集成** — 新发现cninfo下载API，可考虑集成到采集器（替代新浪PDF，解决AH股PDF问题）
+7. **⚠️ 推送待网络恢复** — 本地 `8e29e48`（skill 纳入版本控制）+ `bf8f07c`（采集层改进）未推送；GitHub 443 被阻（curl 28 连接超时），代理/VPN 开启后 `git push origin master`
+8. **子代理审核待补** — validation 质量门控（校验类）+ eastmoney push2 重试封装（复杂算法），按 CLAUDE.md 强制要求子代理独立审核，因分类器限流+网络未跑，需补（HISTORY.md 20260824-01 已记）
 
 ### 下次建议
 
+- **下次会话第一步**：① 代理/VPN 开启后推送两个待推送提交（`git push origin master`）；② 补 validation/push2 子代理审核（CLAUDE.md 强制）
 - **紫光国微可深化方向**：① 瑞能半导收购进展跟踪（深交所审核结果）；② 紫光同创（参股29.2%）是否IPO/并表；③ 与复旦微电FPGA双雄对比（体内特种FPGA vs 体外紫光同创 vs 复旦微）；④ 应收账款专项（56亿占总资产28.73%的回款节奏/账龄）
 - 复旦微电可做FPGA技术专题深化（已追加§11附注，含FPGA原理/架构/与CPU-GPU-ASIC对比/技术难度/国内外竞争格局）
 - 西部矿业(601168) §11-13 玉龙铜矿成本修正
