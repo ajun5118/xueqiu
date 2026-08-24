@@ -91,8 +91,10 @@ def _validate_overview(overview: dict | None) -> tuple[dict, list]:
         # 有结构但无市值 → 区分"全0静默失败"与"单纯缺市值"
         price = overview.get('price')
         name = overview.get('name', '')
-        if (price is None or (isinstance(price, (int, float)) and price <= 0)) or not name:
-            # price=0 / name='' 是接口静默失败的典型特征（限流/参数错误返回全0）
+        # 非数字类型（如 "N/A"）同 0/None 视为静默失败；isinstance 短路避免 TypeError
+        price_invalid = price is None or not isinstance(price, (int, float)) or price <= 0
+        if price_invalid or not name:
+            # price=0 / name='' / price非数字 是接口静默失败的典型特征（限流/参数错误返回残缺）
             overview_status = 'fail'
             warnings.append(
                 "⚠️ 公司概览静默失败：price=0/name 空/market_cap 缺失，"

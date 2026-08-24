@@ -93,7 +93,15 @@
 ### 遗留
 
 - 可比公司财务独立批处理工具（P2 第8项）未做（已实现单体 `_fetch_peers_from_report_library`）
-- 子代理审核：validation 质量门控 + push2 重试封装属"核心模块"，按 CLAUDE.md 规范应启动子代理独立审核，本次因 Bash 工具分类器持续限流未执行，服务恢复后补审
+
+### 子代理审核（2026-08-24 补，已通过 ✅）
+
+两个核心模块按 CLAUDE.md 规范启动子代理独立审核（原因分类器限流延期，网络恢复后补跑）：
+
+| 模块 | 结论 | 发现 |
+|------|------|------|
+| validation.py（质量门控） | **通过，无 P0/P1** | 仅 P2：price 非数字类型（如 "N/A"）未被判 fail → **已修复**（`price_invalid = price is None or not isinstance(price,(int,float)) or price<=0`，isinstance 短路防 TypeError），7 边界用例全过 |
+| eastmoney/utils.py（push2 重试+冷却+datacenter回退） | **通过，无 P0/P1** | 3 项 P2 建议（模块级冷却非线程安全/函数内冗余导入 requests/函数内延迟导入配置）——纯风格与低优先级，单线程采集不受影响，本次未改，后续优化可选 |
 
 ---
 
