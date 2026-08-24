@@ -49,6 +49,8 @@ _temp_*
 .cache/
 .claude/*
 !.claude/settings.local.json
+!.claude/skills/
+!.claude/agents/
 .playwright-cli/
 .playwright-mcp/
 
