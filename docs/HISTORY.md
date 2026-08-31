@@ -11,6 +11,9 @@
 
 | 编号 | 日期 | 主题 | 链接 |
 |------|------|------|------|
+| 20260831-03 | 2026-08-31 | 采集编排上收（架构三步第2步）— 新建 pipeline.py 唯一编排 + skill collect_data.py 薄化 + 删死函数 | [#20260831-03](#20260831-03-采集编排上收--新建pipelinepy唯一编排skill薄化) |
+| 20260831-02 | 2026-08-31 | 退役老管线（架构三步第1步）— 模板报告死代码移送备份 + 瘦身 formatter 只留 format_shareholder_section + 清 __init__ 导出 | [#20260831-02](#20260831-02-退役老管线--模板报告死代码移送备份瘦身formatter) |
+| 20260831-01 | 2026-08-31 | 报告存储层路径迁移 — data/reports → reports_v2（raw/intermediate/final，<代码>_<公司>命名）+ 旧目录存档 + 数据源参考文档 | [#20260831-01](#20260831-01-报告存储层路径迁移--datareports--reports_v2) |
 | 20260824-01 | 2026-08-24 | company-report skill 采集层改进 — P1×4+P2×3（失败原因记录/push2重试退避冷却/overview静默失败/peers多源回退/MD&A旧年份回退/UTF-8/cookie维护+直连降级） | [#20260824-01](#20260824-01-company-report-skill-采集层改进--p14p23) |
 | 20260811-01 | 2026-08-11 | MinerU提取器升级 — 新增v4精准解析API（200MB/200页）+ token支持 | [#20260811-01](#20260811-01-mineru提取器升级--新增v4精准解析api200mb200页-token支持) |
 | 20260810-02 | 2026-08-10 | 铖昌科技2026H1采集踩坑记录 — 半年报采集效率问题+技能改进建议 | [#20260810-02](#20260810-02-铖昌科技2026h1采集踩坑记录--半年报采集效率问题技能改进建议) |
@@ -49,6 +52,117 @@
 | 20260619-01 | 2026-06-19 | PDF提取核心bug修复（6项）+ 续行合并问题追踪 | [#20260619-01](#20260619-01-pdf提取核心bug修复6项--续行合并问题追踪) |
 | 20260618-02 | 2026-06-18 | PDF提取对照测试 — 本地vs MinerU对比 + 问题根因分析 | [#20260618-02](#20260618-02-pdf提取对照测试--本地vs-mineru对比--问题根因分析) |
 | 20260618-01 | 2026-06-18 | PDF提取多公司多年度全面测试 + bug修复 | [#20260618-01](#20260618-01-pdf提取多公司多年度全面测试--bug修复) |
+
+---
+
+## 20260831-03 采集编排上收 — 新建 pipeline.py 唯一编排 + skill 薄化
+
+> 日期: 2026-08-31
+> 类型: 采集编排架构重构（skill-arch-decision 三步的第2步）
+> 来源: [[skill-arch-decision-2026-08-29]] 第2步
+> 回退检查点: 有三步各是独立可运行态；本次改动前的旧 collect_data.py 未另存（但前几步均有 commit 基线/备份），误改时可由 skill 脚本瘦身前逻辑 + git 恢复。
+
+### 背景
+
+原 skill 的 `collect_data.py`（~600行）内置全部采集编排：7步采集+可选PDF第8步+三级社区回退+校验+摘要。编排逻辑与 skill 交互层耦合，难复用、难维护。按架构决策把编排上收到 `xueqiu_finance/pipeline.py`（唯一编排），skill 脚本薄化。
+
+### 实现（新建 1 + 薄化 1）
+
+| 改动 | 文件 | 要点 |
+|------|------|------|
+| 唯一编排 | `xueqiu_finance/pipeline.py`（~480行，新建） | `_run_step` 通用执行器（打印进度+try/except+`_record_error`，取代 6+ 段重复块）；`collect_comments_with_fallback` 三级回退（雪球Node.js→东财股吧→雪球签名）；`_check_xueqiu_cookie` 预检；`collect(symbol)->dict` 纯编排接口；`collect_to(base_dir,symbol)->path` 缓存感知采集+保存+摘要；`print_summary`；存储路径辅助（`_company_dir/_existing_named_dir/_resolve_cache_path` 从 collect_data 迁入）；`python -m xueqiu_finance.pipeline` CLI |
+| skill 薄化 | `.claude/skills/company-report/scripts/collect_data.py`（~45行） | 纯委托：argparse→`collect_to()`；**删死函数 `_fetch_xueqiu_comments_node`（127行）** |
+
+### 审核
+
+子代理独立审核（CLAUDE.md 关键模块迁移）：`_run_step` 签名/键名匹配、business_kwargs 四象限保真、shareholder=None 安全（validation/formatter 均处理 None）、comments 三级回退设计合理、collect_to 不二次 resolve、薄壳 argparse dest 映射全对、无循环导入。**未发现 P0/P1**。P2：step5 无数据时现写 `shareholder:null`（原不写键，安全）、pdf 时评论步骤无进度行（视觉跳号，无害）。
+
+### 验证
+
+- import pipeline + 薄层语法 + `--help` 全过；薄壳无死函数残留（grep 0）
+- 缓存命中路径：薄层 `collect_data.py 600585` 秒回缓存路径
+- 全量重采：`--cache-hours 0 --skip-peers --skip-comments` 跑通 1-5 步→MinerU回退→保存；产出 dict 含全部顶层keys + `_data_quality` + `_auto_analysis`
+- `python -m xueqiu_finance.pipeline 600585`（CLI 入口）缓存命中正常
+
+### 遗留
+
+- 架构决策三步至此**全部完成**（第1退役/第2编排上收/第3目录迁移）。剩余：debug/intermediate 分类在 collect 侧按类分发仍待补；`_fetch_xueqiu_comments_node` 对应雪球 Node.js 采集能力已由 pipeline 的 `collect_valuable_xueqiu_posts`（xueqiu_comments.py）取代（非本次重构回归）。
+
+---
+
+## 20260831-02 退役老管线 — 模板报告死代码移送备份 + 瘦身 formatter
+
+> 日期: 2026-08-31
+> 类型: 死代码退役（架构决策三步的第1步）
+> 来源: [[skill-arch-decision-2026-08-29]] 第1步
+> 回退检查点: 全量代码在 `_archive/dead_pipeline_2026-08-31/xueqiu_finance_reports/`（非删除），确认稳定后可手动删
+
+### 背景
+
+老模板报告管线 `xueqiu_finance/reports/{company.py, data_collector.py, formatter.py}` 承载 `CompanyReport`/`CompanyDataAggregator`/`CompanyReportData`/`ReportFormatter`，与 skill 活采集流程并存但全项目无外部消费者（仅彼此 + 包 __init__ 自引用）。共 1412 行。唯一被 skill 借用的是 `formatter.py:20` 模块级 `format_shareholder_section`。
+
+### 实现（移送备份，非删除；清导出）
+
+| 动作 | 说明 |
+|------|------|
+| 移送备份 | `company.py`(307)/`data_collector.py`(409)/原`formatter.py`(696) → `_archive/dead_pipeline_2026-08-31/xueqiu_finance_reports/`（共1412行死代码，未删） |
+| 瘦身 formatter | 原位置重建 `xueqiu_finance/reports/formatter.py`，只保留 `format_shareholder_section`（与前版逐字一致），去全部多余依赖（CompanyReportData/analysis_core），无 import |
+| 清 __init__ 导出 | `reports/__init__.py`、`xueqiu_finance/__init__.py` 移除 company/data_collector/ReportFormatter 导出；保留活的 `DividendFetcher`（financial.py:349 用）/`IndustryPeers` |
+| 清陈旧 pyc | `reports/__pycache__/{company,data_collector,formatter}.*.pyc` 删除 |
+
+### 审核
+
+子代理独立审核（CLAUDE.md 关键模块迁移）：6 项核查全过（无残留活引用/__init__正确/瘦身函数逐字一致/备份完整/skill路径可用/备份目录无__init__不会被import），**未发现 P0/P1**；P2 陈旧 pyc 已清理。
+
+### 验证
+
+- `import xueqiu_finance`/`xueqiu_finance.reports`/`format_shareholder_section`/`DividendFetcher`/`IndustryPeers` 全过
+- `format_shareholder_section` 空 dict → `*暂无股东数据*`；样本数据正常渲染
+- skill `format_report.py` 冒烟成功（生成 4557B 报告），存量 final 报告未破坏
+- `analysis_core`（collect_data.py:36 compute_dashboard 依赖）保留原位，未误删
+
+### 遗留
+
+- 架构决策三步仅剩**第2步 pipeline.py 编排上收**（collect_data.py 580 行 main → 包；删 127 行死函数 `_fetch_xueqiu_comments_node`）
+
+---
+
+## 20260831-01 报告存储层路径迁移 — data/reports → reports_v2
+
+> 日期: 2026-08-31
+> 类型: 存储层路径迁移（架构决策三步的第3步"迁移数据目录"落地）
+> 来源: [[skill-arch-decision-2026-08-29]]（镜像记忆）+ [[project-review-2026-08-28]] 第2条"数据目录重构"
+> 回退检查点: 旧 `data/reports/` 已整体移入 `data/_archive/data_reports_legacy_2026-08-31/data_reports/`（非删除），61 文件齐全，确认稳定后可手动删
+
+### 背景
+
+原采集/报告都写扁平 `data/reports/<代码>/<文件>`，混放原始数据与最终报告。规划为 `data/reports_v2/{raw,intermediate,final}/<代码>_<公司名>/`。迁移脚本 `scripts/migrate_reports_structure.py` 已做纯复制；本条目完成**写入/读取路径切换 + 旧目录存档**三步的收尾。
+
+### 实现（3 文件改动 + 1 文档）
+
+| 改动 | 文件 | 要点 |
+|------|------|------|
+| 采集写路径 → reports_v2/raw | collect_data.py | `--output-dir` 默认 `data/reports`→`data/reports_v2/raw`；保存写 `<代码>_<公司名>/raw_data.json`；新增 `_company_name/_sanitize/_company_dir/_resolve_cache_path/_existing_named_dir`（读写统一复用已存在命名目录，优先含 raw_data.json 者，消除公司名漂移）；删未用 `cache_path` import |
+| 报告输出 → reports_v2/final | format_report.py | 默认 report.md 由"与 raw_data 同目录"改为：raw_path 含 `reports_v2`+`raw` 时 → `reports_v2/final/<代码>_<公司>/report.md`；否则回退原行为；`--output` 仍可覆盖 |
+| peers 报告库读取 → reports_v2 | industry_peers.py | `_fetch_peers_from_report_library` 扫描 `[reports_v2/raw, data/reports]` 两基目录，按代码前缀 `re.match(r'^(\d+)', rd.name)` 建 report_map（兼容 `<代码>` 与 `<代码>_<公司>`），setdefault 去重 |
+| skill.md 路径引用 | skill.md | 报告输出/原始数据路径（§报告输出）同步到 `data/reports_v2/final|raw/<代码>_<公司名>/` |
+
+### 审核
+
+子代理独立审核（CLAUDE.md 存储层迁移强制）：初审未发现 P0，2 个 P1（collect_data.py 缓存 glob 不确定 + 缓存命中/写入路径不一致，同源于读/写两套命名来源）。已修复为读写统一复用 `_existing_named_dir`（mtime 最新 + 含 raw_data.json），复审确认 P1 清零。剩余 P2 已记录：sanitize 未覆盖控制字符/保留设备名/尾随点（P2）、format_report 用"段成员"判断层级而非精确结构（P2）、多命名目录 mtime 打平顺序不确定（P2）、旧名目录不随公司改名更新（P2，预期取舍）。
+
+### 验证
+
+- 迁移对账：`data/reports` 61 文件与 reports_v2 全字节一致（0 缺失/0 差异）
+- 离线路径逻辑：21 代码唯一解析、sanitize、缓存命中命名目录、raw→final 映射全过
+- 端到端：`collect_data.py 600585` 跑完 7 步 → `数据已保存: data\reports_v2\raw\600585_海螺水泥\raw_data.json`（覆盖写命名目录）
+- 存档后 peer 回退：`data/reports` 移除，report_map 仍从 reports_v2/raw 构建 21 键，旧库优雅跳过
+
+### 遗留
+
+- 只写了写/读/报告三类路径；skill 采集流程中 debug/intermediate 分类尚未在 collect 侧按类分发（迁移脚本已按类归位旧文件）
+- pipeline.py 编排上收（架构三步第2步）、退役老管线删死代码（第1步）仍未开始
+- 参考新文档 `references/data_sources.md`（本日另建，见项目记忆）
 
 ---
 

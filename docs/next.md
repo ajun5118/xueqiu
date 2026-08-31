@@ -1,6 +1,75 @@
 # 下次会话信息
 
-> **上次工作**: 2026-08-25 — 雷电微力(301050)深度研究（聚焦营收下降）+ report-reviewer审核修正
+> **上次工作（2026-08-31 · 续3）**: 采集编排上收（架构决策三步第2步）— 新建 pipeline.py 唯一编排 + skill collect_data.py 薄化（子代理审核已通过）
+>
+> **今日续3完成（2026-08-31）**:
+> - ✅ **采集编排上收（架构决策三步第2步，见 HISTORY.md #20260831-03）**
+>   - 新建 `xueqiu_finance/pipeline.py`（~480行）：唯一编排——`_run_step` 通用执行器（取代 6 段重复 try/except）+`collect_comments_with_fallback` 三级回退+`_check_xueqiu_cookie` 预检+`collect(symbol)->dict` 纯编排+`collect_to()` 缓存感知采集/保存/摘要+`print_summary`+存储路径辅助+`python -m xueqiu_finance.pipeline` CLI
+>   - skill `collect_data.py` 薄化 ~45 行纯委托；**删 127 行死函数 `_fetch_xueqiu_comments_node`**
+> - ✅ **子代理独立审核**：`_run_step` 键名/签名、business_kwargs 四象限、shareholder=None 安全、三级回退设计、collect_to 不二次 resolve、薄壳 argparse dest、无循环导入——均通过，**P0/P1 清零**（P2：shareholder 无数据现写 null / 评论步骤无进度行，均安全）
+> - ✅ 验证：缓存命中 + `--cache-hours 0` 全量重采两路径通过；`python -m` CLI 正常；产出 dict 完整
+>
+> **架构决策三步全部完成**（第1退役老管线 / 第2编排上收 pipeline / 第3目录迁移 reports_v2）。数据源参考文档 `references/data_sources.md` 亦已于本日建。剩余待办：debug/intermediate 分类在 collect 侧按类分发仍待补；后端数据源去重回退链/peers 映射完善等见 TASK.md。
+>
+> **本次会话建议**：本轮为纯开发（架构三步+数据源文档+目录迁移），无研究报告。下次可按 TASK.md 清理剩余项（collect 侧按类分发、FILES.md 更新、AH股MD&A），或回归使用阶段做新的公司研究。
+>
+> **上次工作（2026-08-31 · 续2）**: 退役老管线（架构决策三步第1步）—— 死代码移送备份 + 瘦身 formatter
+>
+> **今日续2完成（2026-08-31）**:
+> - ✅ **退役老管线（架构决策三步第1步落地）**
+>   - 死代码移送备份（非删除）：`company.py`(307行)/`data_collector.py`(409行)/原`formatter.py`(696行) → `_archive/dead_pipeline_2026-08-31/xueqiu_finance_reports/`（承载 CompanyReport/CompanyDataAggregator/CompanyReportData/ReportFormatter，全项目无外部消费者、仅彼此+__init__自引用）
+>   - 重建瘦身 `formatter.py`：只保留被 skill 借用的 `format_shareholder_section`（逐字保真），去全部多余依赖
+>   - 清 `reports/__init__.py` + `xueqiu_finance/__init__.py` 的 company/data_collector/ReportFormatter 导出；保留活的 `DividendFetcher`/`IndustryPeers`
+>   - 验证：import 全过、无残留活引用（仅注释提及）、format_shareholder_section 功能正常、skill 的 format_report.py 冒烟成功
+>
+> **下次待办（续2）**：~~第2步 pipeline.py 编排上收~~ 已于续3完成。剩余见本文件顶部"本次会话建议"。
+>
+> **上次工作（2026-08-31 · 续）**: 报告存储层路径迁移收尾 —— data/reports → reports_v2 的写/读/报告路径切换 + 旧目录存档
+>
+> **今日续完成（2026-08-31）**:
+> - ✅ **存储层路径迁移（架构决策三步第3步落地，见 HISTORY.md #20260831-01）**
+>   - collect_data.py：默认 `--output-dir` → `data/reports_v2/raw`，保存写 `<代码>_<公司名>/raw_data.json`；新增 `_existing_named_dir/_company_dir/_resolve_cache_path`（读写统一复用已存在命名目录，消除公司名漂移）
+>   - format_report.py：默认 report.md 输出 → `data/reports_v2/final/<代码>_<公司>/report.md`（`--output` 仍覆盖）
+>   - industry_peers.py：报告库回退扫描 `[reports_v2/raw, data/reports]` 两基，按代码前缀建映射（兼容新旧命名）
+>   - skill.md §报告输出路径同步到 reports_v2
+> - ✅ **子代理独立审核**：初审无 P0、2 个 P1（缓存glob不确定+读写路径不一致）→ 修复为读写同源复用 → 复审 P1 清零，P2 记录
+> - ✅ **旧 data/reports 已存档（移动非删除）**：`data/_archive/data_reports_legacy_2026-08-31/data_reports/`（61 文件齐全），确认稳定后可手动删
+> - ✅ 验证：迁移对账全字节一致 + 离线路径逻辑 + 端到端 collect_data.py 600585（覆盖写 `reports_v2/raw/600585_海螺水泥/raw_data.json`）+ 存档后 peers 回退仍从 reports_v2 构建 21 键
+>
+> **下次待办**：架构决策三步仍缺：第2步 pipeline.py 编排上收（collect_data.py 仍 580 行含 127 行死函数 `_fetch_xueqiu_comments_node`）、第1步退役老管线删死代码（company.py/data_collector CompanyReportData/formatter 裁）。debug/intermediate 分类在 collect 侧按类分发仍待补。详见 TASK.md。
+>
+> **上次工作（2026-08-31）**: 编写 skill 数据源参考文档 `data_sources.md`（使用阶段衔接项，非研究报告）
+>
+> **今日完成（2026-08-31）**:
+> - ✅ **新建 skill 数据源参考文档** `.claude/skills/company-report/references/data_sources.md`（权威数据源手册，页式四+一段）
+>   - §0 总览：10+1 框架各章节数据 → 主源/备用源/访问级别 映射表
+>   - §1 数据源规划：7 类源按"报告依赖+稳健度"排序（雪球免签名第一、东财 datacenter 回退、股吧 Phase1.5 主、巨潮兜底…）
+>   - §2 获取方式与可替换性：每源端点/认证/坑（雪球 400016 vs 110KB WAF 区分、东财 push2 限流+TLS、巨潮 orgId+totalpages=0、股吧 author 是 str…）+ 6 类数据显式回退链
+>   - §3 返回格式与保存位置：raw_data.json 顶层/子结构 keys、data/reports_v2 三层目录、MinerU 缓存、迁移非破坏原则
+>   - §4 数据质量控制：`_data_quality` 门控规则（全 0 → fail 非 partial）、反爬重试冷却、Level 0/1/2 分级标注
+>   - 附：源→一句话用法 快速对照表
+> - ✅ 配套改动：`references/_index.md` 加索引 +"采集前先读此文件"指引；`skill.md` 数据源段加一行引用头（声明采集细节以该参考为准，流程与采集知识解耦）
+> - ✅ 记忆更新：project-review 第1条（data_sources.md）标记✅完成，含文件落点与要点
+> - ✅ 数据素材：对照三份外部 API 目录（雪球 `E:/OneDrive/xueqiu_nx/_docs/xueqiu_api_catalog.md` / 东财 `E:/OneDrive/eastmoney-spider/docs/eastmoney_api_reference.md` / 巨潮 `E:/OneDrive/js_reverse/sites/cninfo.com.cn/README.md`）+ 项目自身 `采集接口可用性与失败记录.md` + `skill.md` + `raw_data.json` 实测结构。雪球路径按实测校正为 `xueqiu_nx`（用户原写 `xueqiu\_nx` 不存在）
+>
+> **下次建议**：可选的收尾/延伸
+> - 若要把 skill.md 数据源段彻底瘦身成"只留分发表 + 引用参考"，可作为独立一步（本次只加了引用头，未重排其表格）
+> - 研究环节照常进行（见下"下次会话第一步"），data_sources.md 作为采集唯一权威源
+>
+> **上次工作**: 2026-08-28 — 25家A股上市银行2026H1半年报数据统计
+>
+> **今日完成（2026-08-28）**:
+> - ✅ **25家银行2026年上半年半年报数据全量采集完成**（国有大行6+股份制9+城商行10）
+>   - 数据源：东方财富F10主要财务指标(datacenter) + datacenter-web v1资产负债表
+>   - 23家完整，2家质量指标待东财更新（交通银行、北京银行的净息差/不良率/拨备覆盖率尚未入库）
+>   - 关注类贷款占比：F10接口未提供，需从PDF附注提取
+>   - 产出：`data/_exports/bank_h1_2026_report.md`（含披露进度+三类分组表+同比+异常检查+恒等式校验）
+>   - 原始数据：`data/_exports/bank_h1_2026.json`
+>   - 脚本：`scripts/bank_h1_report_collector.py` + `scripts/generate_bank_report_md.py`
+> - ✅ 国有大行全部已披露（原预期8/29披露，实际提前至8/28可见）
+> - ✅ ROE年化处理（H1加权ROE × 2近似）、同比数据完整、会计恒等式校验通过
+
+> **上次工作（2026-08-25）**: 雷电微力(301050)深度研究（聚焦营收下降）+ report-reviewer审核修正
 >
 > **今日完成（2026-08-25）**:
 > - ✅ **雷电微力(301050)深度研究报告完成**，聚焦营收下降根因（`data/reports/301050/report.md`，10+1框架）
@@ -104,6 +173,7 @@ v2.1 重构已完成（Phase A-F ✅），当前为问题修复。任务清单�
 
 ### 下次建议
 
+- **本次新增（2026-08-31）**：`references/data_sources.md` 已建为采集唯一权威源。可选收尾：把 skill.md 数据源段瘦身成只留分发表+引用（本次仅加引用头）；后续所有源端点/字段/鉴权变更直接改该文档
 - **下次会话第一步**：雷电微力(301050)深度研究已完成闭环（审核修正通过）；可进入研究新公司 / 深化雷电微力 / 处理 TASK.md 遗留项
 - **雷电微力可深化方向**：① 新增订单→验收→收入确认的传导节奏跟踪（季度营收是否止跌）；② 卫星互联网/星上相控阵订单落地进度；③ 应收账龄与坏账计提是否见顶；④ 与铖昌/臻镭/国博的相控阵板块景气共振分析；⑤ 存货11亿的去化与周转
 - **技能复用要点（已验证可用）**：collect_data.py 采集雷电微力全量数据（含雪球资产负债表/利润表/现金表明细应收存货合同负债）；东方财富股吧线索脚本复用 `EastMoneyGubaCollector`；东财 PUSH2 `request_push2_stock(f43,f20,f116,f167...)` 可取现价/市值/净资产；peers 缺失时从已研究报告库提取 + PUSH2 补齐

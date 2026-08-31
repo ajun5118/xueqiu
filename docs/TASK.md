@@ -1,8 +1,21 @@
 # 当前任务清单
 
-> 最后更新: 2026-08-17
+> 最后更新: 2026-08-31
 > 方向: v2.1 对话式智能分析报告 + 项目审视清理
 > 定位: **开发阶段任务清单**（工具构建/维护）。公司研究（使用阶段）记录见 [RESEARCH.md](RESEARCH.md)，不在本清单。
+
+---
+
+## 近期完成（存储层/死代码退役，2026-08-31）
+
+> 详见 [HISTORY.md #20260831-01](../docs/HISTORY.md#20260831-01-报告存储层路径迁移--datareports--reports_v2)（存储迁移）与 #20260831-02（死代码退役）
+
+- [x] **报告存储层 data/reports → reports_v2 迁移收尾**：collect_data.py 写路径 → `reports_v2/raw/<代码>_<公司>`；format_report.py 报告输出 → `reports_v2/final/<代码>_<公司>`；industry_peers.py 报告库读取 → 扫描 reports_v2/raw；skill.md 路径引用同步
+- [x] **旧 data/reports 存档**：移入 `data/_archive/data_reports_legacy_2026-08-31/`（非删除），确认稳定后可手动删
+- [x] **数据源参考文档** `references/data_sources.md`（本日另建，见项目记忆）
+- [x] **退役老管线（架构三步第1步）**：company/data_collector/原 formatter（1412 行死代码）移送备份 `_archive/dead_pipeline_2026-08-31/`；瘦身 formatter 只留 `format_shareholder_section`；清 __init__ 导出。子代理审核 P0/P1 清零
+- [x] **编排上收（架构三步第2步）**：新建 `xueqiu_finance/pipeline.py` 唯一编排（`_run_step` 通用执行器/三级评论回退/collect/collect_to/print_summary/CLI）；skill collect_data.py 薄化 ~45 行；删死函数 `_fetch_xueqiu_comments_node`（127行）。子代理审核 P0/P1 清零
+- [ ] **debug/intermediate 分类在 collect 侧按类分发**（迁移脚本已按类归位旧文件；collect 现仍只写 raw_category）
 
 ---
 
