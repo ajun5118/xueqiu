@@ -28,8 +28,6 @@ from .collectors.reports.web_extractor import SinaReportAnalyzer, SinaBulletinFe
 from .collectors.reports.pdf_extractor import AnnualReportExtractor
 from .collectors.reports.mdna_extractor import MDnAExtractor
 from .collectors.sina import SinaCollector
-from .reports.company import CompanyReport
-from .reports.data_collector import CompanyDataAggregator, CompanyReportData
 from .reports.dividend_fetcher import DividendFetcher
 from .reports.industry_peers import IndustryPeers
 from .collectors.eastmoney import EastMoneyClient
@@ -69,9 +67,6 @@ __all__ = [
     'AnnualReportExtractor',
     'MDnAExtractor',
     # 报告生成
-    'CompanyReport',
-    'CompanyDataAggregator',
-    'CompanyReportData',
     'DividendFetcher',
     'IndustryPeers',
 ]
