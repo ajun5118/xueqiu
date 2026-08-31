@@ -56,6 +56,7 @@ _temp_*
 
 # Backup
 _backup/
+_archive/
 
 # Test outputs
 test_output.*

@@ -864,21 +864,29 @@ class IndustryPeers:
 
     def _fetch_peers_from_report_library(self, peer_codes: List[str],
                                           top_n: int) -> List[PeerCompany]:
-        """已研究报告库回退：从 data/reports/*/raw_data.json 提取同行业标的财务
+        """已研究报告库回退：从 reports_v2/raw（或旧 data/reports）提取同行业标的财务
 
         紫光国微采集时验证可行：复旦微/臻镭/铖昌等已研究标的的财务可从报告提取。
         """
-        reports_dir = Path('data/reports')
-        if not reports_dir.exists():
-            self._error = '报告库目录不存在(data/reports)'
-            return []
-
-        # 建立 stock_id → report raw_data 路径 映射
+        # 主：reports_v2/raw/<code>_<公司> ；旧：data/reports/<code>（若干目录迁移后不再存在）
+        reports_bases = [Path('data/reports_v2/raw'), Path('data/reports')]
         report_map = {}
-        for rd in reports_dir.iterdir():
-            raw = rd / 'raw_data.json'
-            if raw.exists():
-                report_map[rd.name] = raw
+        for base in reports_bases:
+            if not base.exists() or not base.is_dir():
+                continue
+            for rd in base.iterdir():
+                if not rd.is_dir():
+                    continue
+                raw = rd / 'raw_data.json'
+                if not raw.exists():
+                    continue
+                # 目录名兼容 <code>（旧库）与 <code>_<公司>（reports_v2），统一按代码前缀建映射
+                m = re.match(r'^(\d+)', rd.name)
+                if m:
+                    report_map.setdefault(m.group(1), raw)
+        if not report_map:
+            self._error = '报告库目录不存在'
+            return []
 
         peers = []
         for code in peer_codes[:top_n + 2]:

@@ -272,7 +272,17 @@ def main():
 
     report = build_report(raw, business_analysis, assessment)
 
-    output = args.output or str(Path(args.raw_data).parent / 'report.md')
+    output = args.output
+    if not output:
+        raw_path = Path(args.raw_data)
+        parts = raw_path.parts
+        # data/reports_v2/raw/<code>_<公司>/raw_data.json → data/reports_v2/final/<code>_<公司>/report.md
+        if 'reports_v2' in parts and 'raw' in parts:
+            final_dir = raw_path.parent.parent.parent / 'final' / raw_path.parent.name
+            final_dir.mkdir(parents=True, exist_ok=True)
+            output = str(final_dir / 'report.md')
+        else:
+            output = str(raw_path.parent / 'report.md')  # 旧/自定义目录：与 raw_data 同目录
     Path(output).write_text(report, encoding='utf-8')
     print(f'报告已保存: {output}')
 

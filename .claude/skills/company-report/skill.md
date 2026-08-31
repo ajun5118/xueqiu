@@ -319,6 +319,8 @@ raw_data.json + 社区线索
 
 ## 数据源
 
+> **采集细节、端点参数、可替换回退链、返回格式与保存位置、质量控制门控 —— 统一见 [`references/data_sources.md`](references/data_sources.md)。** 下表只列摘要，实际请求以参考文档为准。
+
 | 数据源 | 内容 | 优先级 | 反爬/回退链 | 备注 |
 |--------|------|--------|------------|------|
 | 雪球API | 财务指标、行情、可比公司 | 第一优先 | 签名失败→直连stock.xueqiu.com（行情/财务免签名） | cookie有效期~30天，见下方"反爬注意事项" |
@@ -458,8 +460,8 @@ Level 5: AI判断            → 仅限§10总结章节
 ## 报告输出
 
 - **格式**：Markdown
-- **文件路径**：`data/reports/{stock_id}/report.md`
-- **原始数据**：`data/reports/{stock_id}/raw_data.json`
+- **文件路径**：`data/reports_v2/final/{stock_id}_{公司名}/report.md`
+- **原始数据**：`data/reports_v2/raw/{stock_id}_{公司名}/raw_data.json`
 - **迭代追加**：在 report.md 尾部追加章节，不重写已有内容
 
 ## 现有采集能力
